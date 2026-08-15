@@ -472,7 +472,9 @@ h1 span, h2 span { color: var(--primary); }
 .admin-editor-head { display: flex; align-items: start; justify-content: space-between; gap: 15px; margin-bottom: 19px; }
 .admin-editor-head h3 { margin: 7px 0 0; overflow-wrap: anywhere; font-size: 21px; }
 .admin-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.admin-form-grid--single { grid-template-columns: minmax(0, 1fr); }
 .admin-field-note { display: block; margin-top: 5px; color: var(--muted); font-size: 9px; line-height: 1.5; font-weight: 400; }
+.admin-protection-note { align-self: center; max-width: 220px; }
 .admin-editor label { display: grid; gap: 6px; color: var(--text); font-size: 11px; font-weight: 700; }
 .admin-editor input, .admin-editor select, .admin-editor textarea, .admin-password-reset input { min-width: 0; padding: 9px 10px; border: 1px solid var(--line); color: var(--ink); background: var(--surface-soft); font: inherit; font-size: 12px; }
 .admin-editor textarea { min-height: 76px; resize: vertical; }

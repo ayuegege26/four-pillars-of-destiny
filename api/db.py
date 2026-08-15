@@ -300,6 +300,15 @@ def initialize(connection: sqlite3.Connection) -> None:
         "UPDATE users SET role='admin' WHERE lower(email)=?",
         (PRIMARY_ADMIN_EMAIL,),
     )
+    # Keep the hard-coded primary administrator as the single protected
+    # administrator and repair stale suspension data on every initialization.
+    connection.execute(
+        """UPDATE users SET role='admin', status='active',
+           suspension_reason_code='', suspension_reason='',
+           suspended_at=NULL, suspended_by=NULL
+           WHERE lower(email)=?""",
+        (PRIMARY_ADMIN_EMAIL,),
+    )
     if configured_admin:
         connection.execute(
             "UPDATE users SET role='admin' WHERE lower(email)=?",

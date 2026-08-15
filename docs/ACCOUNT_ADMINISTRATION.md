@@ -110,13 +110,13 @@ Set the exact administrator email before the service starts:
 GUANXIANG_ADMIN_EMAIL=the-full-administrator-email
 ```
 
-Database initialization always promotes the hard-coded primary administrator `ayuegege26@gmail.com` to `admin`, even when `GUANXIANG_ADMIN_EMAIL` is unset. The primary administrator cannot be demoted through the web UI or API; initialization also restores the role if an old database contains an incorrect role. `GUANXIANG_ADMIN_EMAIL` remains a compatibility bootstrap setting for promoting an additional administrator, but it does not grant role-management authority.
+Database initialization always promotes the hard-coded primary administrator `ayuegege26@gmail.com` to `admin`, restores its `active` status, and clears stale suspension data, even when `GUANXIANG_ADMIN_EMAIL` is unset. The case-insensitive unique email identity means there can be only one primary administrator. The primary administrator cannot be demoted, suspended, or deleted through the web UI or API; initialization also restores the protected state if an old database contains incorrect role or suspension data. `GUANXIANG_ADMIN_EMAIL` remains a compatibility bootstrap setting for promoting an additional administrator, but it does not grant role-management authority.
 
 ### 3. Console capabilities
 
 After logging in, open **Administrator Console / 管理员后台** from the account page or top navigation. The console can list every account, change roles, toggle AI permission, suspend or reactivate accounts, reset another account's password, delete an account and its owned data, and inspect or delete AI-analysis records.
 
-Only the primary administrator `ayuegege26@gmail.com` may change any account's `role`, including promoting another account to `admin` or changing another administrator back to `user`. Other administrators may still manage status, AI access, password resets, deletion and audit records, but any role-change request—including a request targeting themselves—is rejected by the API. The current administrator cannot change their own role or status or delete themselves. The API also protects the last active administrator from deletion, demotion, or suspension.
+Only the primary administrator `ayuegege26@gmail.com` may change any account's `role`, including promoting another account to `admin` or changing another administrator back to `user`; other administrators do not see a role editor at all. Other administrators may manage status, AI access, password resets, deletion and audit records for other accounts, but any role-change request—including a request targeting themselves—is rejected by the API. No administrator can suspend their own account. The primary administrator cannot be suspended or deleted, and the API also protects the last active administrator from deletion, demotion, or suspension.
 
 ### 4. Suspension reasons and notice page
 

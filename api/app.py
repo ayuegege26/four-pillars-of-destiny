@@ -1030,6 +1030,7 @@ def admin_users(request: Request) -> dict[str, Any]:
             "items": [_admin_user_item(row) for row in rows],
             "can_manage_roles": is_primary_admin(actor),
             "primary_admin_email": PRIMARY_ADMIN_EMAIL,
+            "actor_user_id": actor["id"],
         }
     finally:
         connection.close()
@@ -1043,13 +1044,16 @@ def update_admin_user(user_id: int, payload: AdminUserPatchRequest, request: Req
         target = fetch_one(connection, "SELECT * FROM users WHERE id=?", (user_id,))
         if not target:
             raise HTTPException(status_code=404, detail="账户不存在")
+        if is_primary_admin(target) and payload.status == "suspended":
+            raise HTTPException(status_code=400, detail="主管理员账户不能被停用")
         if payload.role is not None and not is_primary_admin(actor):
             raise HTTPException(status_code=403, detail="只有主管理员可以调整账户权限等级")
         if payload.role is not None and is_primary_admin(target) and payload.role != "admin":
             raise HTTPException(status_code=400, detail="主管理员账户不能降级为普通账户")
+        if target["id"] == actor["id"] and payload.status == "suspended":
+            raise HTTPException(status_code=400, detail="不能停用当前登录账户")
         if target["id"] == actor["id"] and (
-            (payload.role is not None and payload.role != target["role"])
-            or (payload.status is not None and payload.status != target["status"])
+            payload.role is not None and payload.role != target["role"]
         ):
             raise HTTPException(status_code=400, detail="不能修改当前管理员自己的角色或账户状态")
 
@@ -1123,9 +1127,11 @@ def delete_admin_user(user_id: int, request: Request) -> dict[str, Any]:
         actor = _require_admin(connection, request)
         if user_id == actor["id"]:
             raise HTTPException(status_code=400, detail="不能删除当前登录的管理员账户")
-        target = fetch_one(connection, "SELECT id,role,status FROM users WHERE id=?", (user_id,))
+        target = fetch_one(connection, "SELECT id,email,role,status FROM users WHERE id=?", (user_id,))
         if not target:
             raise HTTPException(status_code=404, detail="账户不存在")
+        if is_primary_admin(target):
+            raise HTTPException(status_code=400, detail="主管理员账户不能删除")
         if target["role"] == "admin" and target["status"] == "active" and _active_admin_count(connection) <= 1:
             raise HTTPException(status_code=400, detail="不能删除最后一名启用中的管理员")
         connection.execute("DELETE FROM ai_analyses WHERE user_id=?", (user_id,))

@@ -4,11 +4,23 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from fastapi import HTTPException
 from pydantic import ValidationError
+from starlette.requests import Request
 from starlette.responses import Response
 
-from api.app import AccountProfileRequest, AdminUserPatchRequest, LoginRequest, RegisterRequest, SUSPENSION_REASON_LABELS
-from api.auth import PRIMARY_ADMIN_EMAIL, hash_password, is_primary_admin, issue_session
+import api.app as app_module
+from api.app import (
+    AccountProfileRequest,
+    AdminUserPatchRequest,
+    LoginRequest,
+    RegisterRequest,
+    SUSPENSION_REASON_LABELS,
+    admin_users,
+    delete_admin_user,
+    update_admin_user,
+)
+from api.auth import PRIMARY_ADMIN_EMAIL, hash_password, hash_token, is_primary_admin, issue_session, now_iso
 from api.db import connect, initialize
 
 
@@ -41,14 +53,25 @@ class AdminAccountSchemaTests(unittest.TestCase):
         ).fetchone()
         self.assertEqual(("admin", "active", 1, "", ""), tuple(row))
         self.connection.execute(
-            "INSERT INTO users(email,password_hash,role,created_at) VALUES (?,?,?,?)",
-            (PRIMARY_ADMIN_EMAIL, "hash", "user", "now"),
+            """INSERT INTO users(
+                email,password_hash,role,status,suspension_reason_code,
+                suspension_reason,suspended_at,created_at
+            ) VALUES (?,?,?,?,?,?,?,?)""",
+            (PRIMARY_ADMIN_EMAIL, "hash", "user", "suspended", "custom", "stale reason", "yesterday", "now"),
         )
         initialize(self.connection)
         self.assertEqual(
-            "admin",
-            self.connection.execute("SELECT role FROM users WHERE email=?", (PRIMARY_ADMIN_EMAIL,)).fetchone()[0],
+            ("admin", "active", "", "", None),
+            tuple(self.connection.execute(
+                "SELECT role,status,suspension_reason_code,suspension_reason,suspended_at FROM users WHERE email=?",
+                (PRIMARY_ADMIN_EMAIL,),
+            ).fetchone()),
         )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.connection.execute(
+                "INSERT INTO users(email,password_hash,role,created_at) VALUES (?,?,?,?)",
+                (PRIMARY_ADMIN_EMAIL.upper(), "hash", "user", "now"),
+            )
         self.assertEqual(6, int(self.connection.execute("SELECT value FROM schema_meta WHERE key='schema_version'").fetchone()[0]))
 
     def test_username_contract_and_primary_admin_identity(self) -> None:
@@ -106,6 +129,133 @@ class AdminAccountSchemaTests(unittest.TestCase):
             AdminUserPatchRequest(status="suspended", suspension_reason_code="custom")
         payload = AdminUserPatchRequest(status="suspended", suspension_reason_code="custom", suspension_reason="manual review")
         self.assertEqual("manual review", payload.suspension_reason)
+
+
+class AdminProtectionEndpointTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.temp_dir.name) / "admin-protection.db"
+        self.previous_db_path = app_module.DB_PATH
+        app_module.DB_PATH = self.db_path
+        connection = connect(self.db_path)
+        initialize(connection)
+        password_hash = hash_password("password123")
+        connection.executemany(
+            "INSERT INTO users(email,password_hash,role,status,created_at) VALUES (?,?,?,?,?)",
+            [
+                (PRIMARY_ADMIN_EMAIL, password_hash, "admin", "active", "now"),
+                ("test-admin@example.test", password_hash, "admin", "active", "now"),
+                ("target@example.test", password_hash, "user", "active", "now"),
+            ],
+        )
+        connection.commit()
+        self.primary_id = connection.execute(
+            "SELECT id FROM users WHERE email=?", (PRIMARY_ADMIN_EMAIL,)
+        ).fetchone()[0]
+        self.admin_id = connection.execute(
+            "SELECT id FROM users WHERE email=?", ("test-admin@example.test",)
+        ).fetchone()[0]
+        self.target_id = connection.execute(
+            "SELECT id FROM users WHERE email=?", ("target@example.test",)
+        ).fetchone()[0]
+        connection.execute(
+            """UPDATE users SET status='suspended', suspension_reason_code='custom',
+               suspension_reason='stale', suspended_at='old' WHERE id=?""",
+            (self.primary_id,),
+        )
+        for token, user_id in (("primary-token", self.primary_id), ("admin-token", self.admin_id)):
+            connection.execute(
+                """INSERT INTO auth_sessions(
+                    token_hash,user_id,created_at,expires_at,last_seen_at
+                ) VALUES (?,?,?,?,?)""",
+                (hash_token(token), user_id, now_iso(), "2099-01-01T00:00:00+00:00", now_iso()),
+            )
+        connection.commit()
+        connection.close()
+
+    def tearDown(self) -> None:
+        app_module.DB_PATH = self.previous_db_path
+        self.temp_dir.cleanup()
+
+    @staticmethod
+    def request_for(token: str) -> Request:
+        return Request({
+            "type": "http",
+            "method": "GET",
+            "path": "/",
+            "headers": [(b"cookie", f"guanxiang_session={token}".encode())],
+            "query_string": b"",
+        })
+
+    def assert_http_error(self, operation, status_code: int) -> None:
+        with self.assertRaises(HTTPException) as context:
+            operation()
+        self.assertEqual(status_code, context.exception.status_code)
+
+    def test_primary_and_self_account_protection(self) -> None:
+        primary_request = self.request_for("primary-token")
+        other_admin_request = self.request_for("admin-token")
+        listing = admin_users(other_admin_request)
+        self.assertFalse(listing["can_manage_roles"])
+        self.assertEqual(self.admin_id, listing["actor_user_id"])
+        self.assertTrue(next(item for item in listing["items"] if item["id"] == self.primary_id)["is_primary_admin"])
+
+        self.assert_http_error(
+            lambda: update_admin_user(
+                self.primary_id,
+                AdminUserPatchRequest(status="suspended", suspension_reason_code="necessary"),
+                other_admin_request,
+            ),
+            400,
+        )
+        self.assert_http_error(lambda: delete_admin_user(self.primary_id, other_admin_request), 400)
+        self.assert_http_error(
+            lambda: update_admin_user(
+                self.admin_id,
+                AdminUserPatchRequest(status="suspended", suspension_reason_code="necessary"),
+                other_admin_request,
+            ),
+            400,
+        )
+        self.assert_http_error(
+            lambda: update_admin_user(
+                self.target_id,
+                AdminUserPatchRequest(role="admin"),
+                other_admin_request,
+            ),
+            403,
+        )
+
+        promoted = update_admin_user(
+            self.target_id,
+            AdminUserPatchRequest(role="admin"),
+            primary_request,
+        )
+        self.assertEqual("admin", promoted["user"]["role"])
+        self.assert_http_error(
+            lambda: update_admin_user(
+                self.primary_id,
+                AdminUserPatchRequest(role="user"),
+                primary_request,
+            ),
+            400,
+        )
+        self.assert_http_error(
+            lambda: update_admin_user(
+                self.primary_id,
+                AdminUserPatchRequest(status="suspended", suspension_reason_code="necessary"),
+                primary_request,
+            ),
+            400,
+        )
+
+        connection = connect(self.db_path)
+        primary = connection.execute(
+            "SELECT role,status,suspension_reason_code,suspension_reason,suspended_at FROM users WHERE id=?",
+            (self.primary_id,),
+        ).fetchone()
+        connection.close()
+        self.assertEqual(("admin", "active", "", "", None), tuple(primary))
 
 
 if __name__ == "__main__":

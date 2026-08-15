@@ -78,11 +78,11 @@ After an administrator logs in, open **Administrator Console / 管理员后台**
 The console can:
 
 - list every account's email, role, status, timestamps, chart count, and AI-analysis count;
-- switch an account between `admin` and `user` when the signed-in administrator is the primary administrator; other administrators see the role control locked;
-- switch an account between `active` and `suspended`;
+- switch an account between `admin` and `user` when the signed-in administrator is the primary administrator; other administrators do not see a role control;
+- switch another account between `active` and `suspended`; administrators cannot suspend themselves, and the primary administrator is always active;
 - enable or disable that account's AI analysis independently of chart calculation;
 - set a new password for another account, invalidating its existing sessions;
-- delete an account and its chart history, AI-analysis records, provider configuration, and sessions;
+- delete an account and its chart history, AI-analysis records, provider configuration, and sessions; the primary administrator cannot be deleted;
 - inspect and delete individual AI-analysis audit records.
 
 Suspension requires one of these reason codes: improper use, owner request, another necessary reason, or a manually written reason. A suspended login receives `403` with `detail.code = account_suspended`; the frontend routes the user to a dedicated notification page and displays only the entered text for a manually written reason, plus `ayuegege26@gmail.com`.

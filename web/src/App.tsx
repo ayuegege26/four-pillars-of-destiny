@@ -408,17 +408,19 @@ function AdminPanel() {
   const [error, setError] = useState('')
   const [canManageRoles, setCanManageRoles] = useState(false)
   const [primaryAdminEmail, setPrimaryAdminEmail] = useState('ayuegege26@gmail.com')
+  const [actorUserId, setActorUserId] = useState<number | null>(null)
 
   const load = async () => {
     setBusy(true); setError('')
     try {
       const [userPayload, analysisPayload] = await Promise.all([
-        adminRequest<{ items: AdminUser[]; can_manage_roles?: boolean; primary_admin_email?: string }>('/admin/users'),
+        adminRequest<{ items: AdminUser[]; can_manage_roles?: boolean; primary_admin_email?: string; actor_user_id?: number }>('/admin/users'),
         adminRequest<{ items: AdminAIAnalysis[] }>('/admin/ai-analyses?limit=200'),
       ])
       setUsers(userPayload.items)
       setCanManageRoles(Boolean(userPayload.can_manage_roles))
       setPrimaryAdminEmail(userPayload.primary_admin_email ?? 'ayuegege26@gmail.com')
+      setActorUserId(userPayload.actor_user_id ?? null)
       setAnalyses(analysisPayload.items)
       if (selectedId === null && userPayload.items[0]) setSelectedId(userPayload.items[0].id)
     } catch (cause) {
@@ -433,7 +435,10 @@ function AdminPanel() {
   }, [selectedId, users])
 
   const selectedUser = users.find((item) => item.id === selectedId) ?? null
-  const roleLocked = !canManageRoles || Boolean(selectedUser?.is_primary_admin)
+  const canEditRole = canManageRoles && Boolean(selectedUser) && !selectedUser?.is_primary_admin
+  const isSelectedActor = Boolean(selectedUser && actorUserId === selectedUser.id)
+  const statusLocked = Boolean(selectedUser?.is_primary_admin) || isSelectedActor
+  const canDelete = Boolean(selectedUser) && !selectedUser?.is_primary_admin && !isSelectedActor
   const updateDraft = (patch: Partial<AdminDraft>) => setDraft((current) => current ? { ...current, ...patch } : current)
 
   const saveUser = async () => {
@@ -441,12 +446,12 @@ function AdminPanel() {
     setBusy(true); setError(''); setMessage('')
     try {
       const body: Record<string, unknown> = {
-        status: draft.status,
+        status: statusLocked ? 'active' : draft.status,
         ai_analysis_enabled: draft.ai_analysis_enabled,
-        suspension_reason_code: draft.status === 'suspended' ? draft.suspension_reason_code : null,
-        suspension_reason: draft.status === 'suspended' ? draft.suspension_reason : null,
+        suspension_reason_code: !statusLocked && draft.status === 'suspended' ? draft.suspension_reason_code : null,
+        suspension_reason: !statusLocked && draft.status === 'suspended' ? draft.suspension_reason : null,
       }
-      if (canManageRoles && !selectedUser.is_primary_admin) body.role = draft.role
+      if (canEditRole) body.role = draft.role
       await adminRequest(`/admin/users/${selectedUser.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       setMessage('账户权限与状态已保存。')
       await load()
@@ -481,11 +486,11 @@ function AdminPanel() {
   }
 
   return <section className="admin-panel">
-    <div className="admin-panel-head"><div><SectionKicker icon={UserCog}>ADMIN CONSOLE / 管理员后台</SectionKicker><h2>账户与 AI 权限管理</h2><p>管理员可以查看所有账户、改密码、停用或删除账户，并单独关闭某个账户的 AI 分析权限。权限等级仅由主管理员调整。</p></div><button className="button button--quiet" type="button" onClick={() => void load()} disabled={busy}><RefreshCw size={15} /> 刷新数据</button></div>
+    <div className="admin-panel-head"><div><SectionKicker icon={UserCog}>ADMIN CONSOLE / 管理员后台</SectionKicker><h2>账户与 AI 权限管理</h2><p>管理员可以查看账户、改密码、停用或删除其他账户，并单独关闭 AI 分析权限。权限等级调整入口仅主管理员可见；主管理员不能停用或删除，管理员不能停用自己。</p></div><button className="button button--quiet" type="button" onClick={() => void load()} disabled={busy}><RefreshCw size={15} /> 刷新数据</button></div>
     {message && <p className="admin-status admin-status--ok" role="status"><CheckCircle2 size={15} />{message}</p>}
     {error && <p className="admin-status admin-status--error" role="alert"><AlertTriangle size={15} />{error}</p>}
     <div className="admin-users-layout"><div className="admin-users-table"><div className="admin-table-head"><span>账户</span><span>角色</span><span>状态</span><span>AI</span><span>记录</span><span /></div>{users.map((user) => <button className={`admin-user-row ${selectedId === user.id ? 'admin-user-row--selected' : ''}`} type="button" key={user.id} onClick={() => setSelectedId(user.id)}><span><strong>{user.email}</strong>{user.username && <small>用户名：{user.username}</small>}<small>ID {user.id} · 注册 {user.created_at?.slice(0, 10) ?? '—'}</small>{user.is_primary_admin && <span className="admin-protected-tag">主管理员</span>}</span><span>{user.role === 'admin' ? '管理员' : '普通账户'}</span><span className={user.status === 'suspended' ? 'admin-state admin-state--danger' : 'admin-state'}>{user.status === 'suspended' ? '已停用' : '正常'}</span><span>{user.ai_analysis_enabled ? '允许' : '关闭'}</span><span>{user.chart_count} / {user.ai_analysis_count}</span><span><ChevronRight size={16} /></span></button>)}{users.length === 0 && <div className="empty-state"><UserCog size={22} /><p>暂无账户数据。</p></div>}</div>
-      <div className="admin-editor"><div className="admin-editor-head"><div><span className="eyebrow">SELECTED ACCOUNT</span><h3>{selectedUser?.email ?? '选择一个账户'}</h3>{selectedUser?.username && <p className="admin-editor-username">用户名：{selectedUser.username}</p>}</div><span className="muted-tag">{selectedUser ? `ID ${selectedUser.id}` : '—'}</span></div>{selectedUser && draft ? <><div className="admin-form-grid"><label><span>账户角色</span><select value={draft.role} disabled={roleLocked} onChange={(event) => updateDraft({ role: event.target.value as AdminDraft['role'] })}><option value="user">普通账户</option><option value="admin">管理员</option></select><small className="admin-field-note">{selectedUser.is_primary_admin ? '主管理员账号已写死保护。' : canManageRoles ? `可由 ${primaryAdminEmail} 调整权限等级。` : '当前管理员不能调整任何账户的权限等级。'}</small></label><label><span>账户状态</span><select value={draft.status} onChange={(event) => updateDraft({ status: event.target.value as AdminDraft['status'] })}><option value="active">正常</option><option value="suspended">停用</option></select></label></div><label className="check-row admin-ai-toggle"><input type="checkbox" checked={draft.ai_analysis_enabled} onChange={(event) => updateDraft({ ai_analysis_enabled: event.target.checked })} /><span>允许该账户使用 AI 分析</span></label>{draft.status === 'suspended' && <div className="admin-suspension-fields"><label><span>停用原因</span><select value={draft.suspension_reason_code} onChange={(event) => updateDraft({ suspension_reason_code: event.target.value })}>{adminReasonOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><label><span>{draft.suspension_reason_code === 'custom' ? '手动填写原因（必填）' : '补充说明（可选）'}</span><textarea value={draft.suspension_reason} onChange={(event) => updateDraft({ suspension_reason: event.target.value })} maxLength={500} placeholder="填写停用说明，登录停用账户时会展示。" /></label></div>}<div className="admin-editor-actions"><button className="button button--primary" type="button" disabled={busy} onClick={() => void saveUser()}><CheckCircle2 size={15} /> 保存账户设置</button><button className="button button--danger" type="button" disabled={busy} onClick={() => void deleteUser()}><Trash2 size={15} /> 删除账户</button></div><div className="admin-password-reset"><div><span className="eyebrow">PASSWORD RESET</span><h4>帮助更改密码</h4></div><div><input type="password" value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} placeholder="新密码，至少 8 位" autoComplete="new-password" /><button className="button button--quiet" type="button" disabled={busy || !draft.password.trim()} onClick={() => void resetPassword()}><KeyRound size={15} /> 更改密码</button></div></div></> : <p className="card-note">从左侧选择账户后，可以编辑角色、状态、AI权限或密码。</p>}</div></div>
+      <div className="admin-editor"><div className="admin-editor-head"><div><span className="eyebrow">SELECTED ACCOUNT</span><h3>{selectedUser?.email ?? '选择一个账户'}</h3>{selectedUser?.username && <p className="admin-editor-username">用户名：{selectedUser.username}</p>}</div><span className="muted-tag">{selectedUser ? `ID ${selectedUser.id}` : '—'}</span></div>{selectedUser && draft ? <><div className={canEditRole ? 'admin-form-grid' : 'admin-form-grid admin-form-grid--single'}>{canEditRole && <label><span>账户角色</span><select value={draft.role} onChange={(event) => updateDraft({ role: event.target.value as AdminDraft['role'] })}><option value="user">普通账户</option><option value="admin">管理员</option></select><small className="admin-field-note">可由 {primaryAdminEmail} 调整权限等级。</small></label>}<label><span>账户状态</span><select value={statusLocked ? 'active' : draft.status} disabled={statusLocked} onChange={(event) => updateDraft({ status: event.target.value as AdminDraft['status'] })}><option value="active">正常</option>{!statusLocked && <option value="suspended">停用</option>}</select>{statusLocked && <small className="admin-field-note">{selectedUser.is_primary_admin ? '主管理员账户始终保持正常，不能停用。' : '不能停用当前登录账户。'}</small>}</label></div><label className="check-row admin-ai-toggle"><input type="checkbox" checked={draft.ai_analysis_enabled} onChange={(event) => updateDraft({ ai_analysis_enabled: event.target.checked })} /><span>允许该账户使用 AI 分析</span></label>{!statusLocked && draft.status === 'suspended' && <div className="admin-suspension-fields"><label><span>停用原因</span><select value={draft.suspension_reason_code} onChange={(event) => updateDraft({ suspension_reason_code: event.target.value })}>{adminReasonOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><label><span>{draft.suspension_reason_code === 'custom' ? '手动填写原因（必填）' : '补充说明（可选）'}</span><textarea value={draft.suspension_reason} onChange={(event) => updateDraft({ suspension_reason: event.target.value })} maxLength={500} placeholder="填写停用说明，登录停用账户时会展示。" /></label></div>}<div className="admin-editor-actions"><button className="button button--primary" type="button" disabled={busy} onClick={() => void saveUser()}><CheckCircle2 size={15} /> 保存账户设置</button>{canDelete ? <button className="button button--danger" type="button" disabled={busy} onClick={() => void deleteUser()}><Trash2 size={15} /> 删除账户</button> : <small className="admin-field-note admin-protection-note">{selectedUser.is_primary_admin ? '主管理员账户不可删除。' : '当前登录账户不可删除。'}</small>}</div><div className="admin-password-reset"><div><span className="eyebrow">PASSWORD RESET</span><h4>帮助更改密码</h4></div><div><input type="password" value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} placeholder="新密码，至少 8 位" autoComplete="new-password" /><button className="button button--quiet" type="button" disabled={busy || !draft.password.trim()} onClick={() => void resetPassword()}><KeyRound size={15} /> 更改密码</button></div></div></> : <p className="card-note">从左侧选择账户后，可以编辑可用的状态、AI权限或密码。</p>}</div></div>
     <div className="admin-analyses"><div className="section-heading section-heading--compact"><div><SectionKicker icon={Sparkles}>AI AUDIT LOG / AI 分析记录</SectionKicker><h3>所有账户的 AI 分析</h3></div><span className="muted-tag">{analyses.length} 条当前记录</span></div>{analyses.map((item) => <article className="admin-analysis-row" key={item.id}><div className="admin-analysis-meta"><strong>{item.account_email}</strong><span>#{item.id} · 排盘 {item.chart_label} · {item.model} · {item.status}</span><small>{new Date(item.created_at).toLocaleString()} {item.total_tokens ? `· ${item.total_tokens} tokens` : ''}</small></div><button className="text-button admin-delete-analysis" type="button" disabled={busy} onClick={() => void deleteAnalysis(item.id)}><Trash2 size={15} /> 删除</button><details><summary>查看分析内容</summary>{item.error && <p className="reference-error">错误：{item.error}</p>}<pre>{JSON.stringify({ question: item.request?.messages ?? null, analysis: item.analysis, raw_text: item.raw_text }, null, 2)}</pre></details></article>)}{analyses.length === 0 && <div className="empty-state"><Sparkles size={22} /><p>暂无账户 AI 分析记录。</p></div>}</div>
   </section>
 }
