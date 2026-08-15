@@ -1,0 +1,172 @@
+[
+  {
+    "slug": "wuxing",
+    "name": "五行",
+    "aliases": ["五材"],
+    "category": "基础概念",
+    "system": "bazi",
+    "definition": "木、火、土、金、水五类象征性分类，用于描述传统术数中的生克与气势关系。",
+    "interpretation": "平台把五行当作传统文化的描述语言，不把它解释成现代医学或性格诊断。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "tiangan",
+    "name": "天干",
+    "aliases": ["十干"],
+    "category": "基础概念",
+    "system": "bazi",
+    "definition": "甲乙丙丁戊己庚辛壬癸十个符号，与阴阳、五行和十神关系共同构成四柱表述。",
+    "interpretation": "天干是排盘结果中的显性层，具体解释需结合日主、月令与全盘关系。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "dizhi",
+    "name": "地支",
+    "aliases": ["十二支"],
+    "category": "基础概念",
+    "system": "bazi",
+    "definition": "子丑寅卯辰巳午未申酉戌亥十二个符号，承载时序、藏干和支间关系。",
+    "interpretation": "地支的意义取决于月令、藏干及合冲刑害等关系，不能单独下结论。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "rizhu",
+    "name": "日主",
+    "aliases": ["日元", "身主"],
+    "category": "四柱",
+    "system": "bazi",
+    "definition": "日柱的天干，是八字十神关系计算时的参照点。",
+    "interpretation": "日主只是结构分析的锚点，不等同于一个人的固定人格标签。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "yueling",
+    "name": "月令",
+    "aliases": ["提纲"],
+    "category": "四柱",
+    "system": "bazi",
+    "definition": "出生时刻对应的月支，在许多子平法分析中被视为观察季节气势的重要入口。",
+    "interpretation": "月令涉及节气切换，靠近交界时应明确显示采用的时间和算法版本。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "shishen",
+    "name": "十神",
+    "aliases": ["十神关系"],
+    "category": "关系系统",
+    "system": "bazi",
+    "definition": "以日主为参照，将其他天干地支映射为比肩、劫财、食神、伤官、正财、偏财、正官、七杀、正印、偏印。",
+    "interpretation": "十神是关系命名系统，平台会展示计算依据，不把它当作现实关系的确定预言。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "dayuan",
+    "name": "大运",
+    "aliases": ["行运"],
+    "category": "时间层",
+    "system": "bazi",
+    "definition": "以出生节气和传统起运规则推导的阶段性干支序列。",
+    "interpretation": "起运方向和岁数存在流派差异，必须在结果页标明采用的规则。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "jieqi",
+    "name": "节气",
+    "aliases": ["二十四节气"],
+    "category": "历法",
+    "system": "calendar",
+    "definition": "太阳周年运动在传统历法中的二十四个时序节点，八字月柱以节气分界而非农历初一分界。",
+    "interpretation": "节气时刻是边界数据；平台会把临界情况标为需要复核，而不是静默取整。",
+    "source": "hko-calendar"
+  },
+  {
+    "slug": "zhongqi",
+    "name": "中气",
+    "aliases": ["节中气"],
+    "category": "历法",
+    "system": "calendar",
+    "definition": "二十四节气中与月份推移相关的一组节点，用于理解传统历法的置闰逻辑。",
+    "interpretation": "本阶段只保存公开历法快照，完整天文时刻与真太阳时将在后续版本加入。",
+    "source": "hko-calendar"
+  },
+  {
+    "slug": "zishi-boundary",
+    "name": "子时换日",
+    "aliases": ["子初换日", "子正换日"],
+    "category": "边界规则",
+    "system": "bazi",
+    "definition": "不同流派对子时起点以及日柱何时切换存在差异。",
+    "interpretation": "靠近 23:00–01:00 的输入会在结果中提示换日规则尚未由用户确认。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "true-solar-time",
+    "name": "真太阳时",
+    "aliases": ["地方真太阳时"],
+    "category": "边界规则",
+    "system": "bazi",
+    "definition": "按出生地经度和均时差修正钟表时间的传统校正选项。",
+    "interpretation": "第一阶段默认使用输入时区的标准民用时间；真太阳时作为后续可选校正，不自动替换。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "he",
+    "name": "合",
+    "aliases": ["天干五合", "六合"],
+    "category": "关系系统",
+    "system": "bazi",
+    "definition": "天干或地支之间的传统配对关系，具体是否论化、论合需依流派和全盘条件。",
+    "interpretation": "关系提示只作为研究线索，平台不把‘合’翻译成现实事件必然发生。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "chong",
+    "name": "冲",
+    "aliases": ["六冲"],
+    "category": "关系系统",
+    "system": "bazi",
+    "definition": "十二地支间的对向关系，如子午、丑未等。",
+    "interpretation": "冲表示结构张力或变化主题的传统描述，不等于凶兆或灾祸。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "xing",
+    "name": "刑",
+    "aliases": ["三刑", "自刑"],
+    "category": "关系系统",
+    "system": "bazi",
+    "definition": "部分地支组合形成的传统关系类别。",
+    "interpretation": "刑的解释高度依赖流派，平台会把争议写在来源说明中。",
+    "source": "term-foundation"
+  },
+  {
+    "slug": "na-yin",
+    "name": "纳音",
+    "aliases": ["六十甲子纳音"],
+    "category": "辅助体系",
+    "system": "bazi",
+    "definition": "六十甲子配属的传统音律分类。",
+    "interpretation": "纳音作为辅助标签展示，不用于替代四柱的基础计算。",
+    "source": "lunar-python"
+  },
+  {
+    "slug": "ziwei",
+    "name": "紫微斗数",
+    "aliases": ["紫微", "斗数"],
+    "category": "术数体系",
+    "system": "ziwei",
+    "definition": "以命宫、身宫、星曜和十二宫位组织人生主题的传统术数体系。",
+    "interpretation": "紫微存在不同安星、四化和流派配置，接入时必须绑定明确的流派配置。",
+    "source": "iztro"
+  },
+  {
+    "slug": "source-traceability",
+    "name": "来源可追溯",
+    "aliases": ["依据链"],
+    "category": "平台方法",
+    "system": "platform",
+    "definition": "每个计算版本、规则条目和 AI 解释段落都能回到来源或结构化字段。",
+    "interpretation": "这是平台的产品原则，而非传统术语；没有依据的生成内容不进入正式结果。",
+    "source": "platform-principle"
+  }
+]

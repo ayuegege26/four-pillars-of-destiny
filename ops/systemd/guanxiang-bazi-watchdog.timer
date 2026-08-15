@@ -1,0 +1,12 @@
+[Unit]
+Description=Run the Guanxiang BaZi recovery check every minute
+
+[Timer]
+OnBootSec=90s
+OnUnitActiveSec=60s
+AccuracySec=10s
+Persistent=true
+Unit=guanxiang-bazi-watchdog.service
+
+[Install]
+WantedBy=timers.target

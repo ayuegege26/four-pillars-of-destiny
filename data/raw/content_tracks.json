@@ -1,0 +1,8 @@
+[
+  {"slug":"bazi-foundation","title":"八字基础","stage":"一期","status":"active","description":"四柱、节气、藏干、十神与五行的可追溯基础内容。","next_action":"补齐边界样本与规则争议说明"},
+  {"slug":"calendar-lab","title":"历法实验室","stage":"一期","status":"active","description":"公历/农历、节气和时区校正的资料与回归测试。","next_action":"接入 1901–2100 年完整快照并记录版本"},
+  {"slug":"knowledge-cards","title":"术语卡片","stage":"一期","status":"active","description":"以术语、定义、流派、出处和现代解释组成知识库。","next_action":"人工审核当前 62 条条目并记录争议"},
+  {"slug":"ziwei-research","title":"紫微斗数研究","stage":"二期","status":"planned","description":"先确定安星与四化流派，再设计统一星盘数据模型。","next_action":"比较两套开源引擎的规则差异"},
+  {"slug":"rag-reading","title":"带依据的 AI 解读","stage":"二期","status":"planned","description":"只让模型解释确定性 JSON，并为每段文本附来源。","next_action":"建立 20 个可人工验收的解读样例"},
+  {"slug":"privacy-and-sharing","title":"隐私与分享","stage":"三期","status":"planned","description":"出生资料最小化保存、匿名分享预览与删除机制。","next_action":"完成数据保留和导出策略评审"}
+]

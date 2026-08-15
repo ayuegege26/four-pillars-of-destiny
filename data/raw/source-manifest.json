@@ -1,0 +1,138 @@
+{
+  "generated_at": "2026-08-09T14:34:15.931420+00:00",
+  "note": "由 scripts/download_sources.py 生成；重新下载后请人工复核许可证和内容变更。",
+  "items": [
+    {
+      "id": "calendar-derived-1901-2100",
+      "url": "https://raw.githubusercontent.com/hungtcs/traditional-chinese-calendar-database/master/database/all.json.zip",
+      "path": "data/raw/hko-derived/calendar-1901-2100.json.gz",
+      "kind": "derived_calendar_dataset",
+      "provider": "hungtcs/traditional-chinese-calendar-database",
+      "license": "MIT repository; underlying HKO open data terms",
+      "bytes": 613922,
+      "sha256": "3945aa14c96521c4af0c0ff9b166d4744311ffcc57545346950910a930706a7b",
+      "content_type": "application/zip"
+    },
+    {
+      "id": "calendar-derived-license",
+      "url": "https://raw.githubusercontent.com/hungtcs/traditional-chinese-calendar-database/master/LICENSE",
+      "path": "data/raw/licenses/traditional-calendar-database-LICENSE",
+      "kind": "license",
+      "provider": "hungtcs/traditional-chinese-calendar-database",
+      "license": "MIT",
+      "bytes": 1062,
+      "sha256": "68defc48afd2fd82df7662bd4714caaa4ccfb79a55eec18843bff75cead5348b",
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "id": "calendar-derived-readme",
+      "url": "https://raw.githubusercontent.com/hungtcs/traditional-chinese-calendar-database/master/README.md",
+      "path": "data/raw/licenses/traditional-calendar-database-README.md",
+      "kind": "dependency_metadata",
+      "provider": "hungtcs/traditional-chinese-calendar-database",
+      "license": "MIT repository; underlying HKO open data terms",
+      "bytes": 2417,
+      "sha256": "bfd27ccca0ecc3a07c91ca865d6dff1b602d741fe1c11406348852915751fcb6",
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "id": "hko-calendar-2024",
+      "url": "https://data.weather.gov.hk/weatherAPI/hko_data/calendar/nongli_calendar_2024.csv",
+      "path": "data/raw/hko/nongli_calendar_2024.csv",
+      "kind": "calendar_snapshot",
+      "provider": "Hong Kong Observatory",
+      "license": "Government of the Hong Kong SAR open data terms",
+      "bytes": 14095,
+      "sha256": "f2d67d5407e433bcaebbfd048bc54e4ab5c12bfb65a91b4e00af52db11278175",
+      "content_type": "application/octet-stream"
+    },
+    {
+      "id": "hko-calendar-2025",
+      "url": "https://data.weather.gov.hk/weatherAPI/hko_data/calendar/nongli_calendar_2025.csv",
+      "path": "data/raw/hko/nongli_calendar_2025.csv",
+      "kind": "calendar_snapshot",
+      "provider": "Hong Kong Observatory",
+      "license": "Government of the Hong Kong SAR open data terms",
+      "bytes": 14418,
+      "sha256": "d2c5d752f370d3e583bde4950845fb6b4bfce1e1551da913ad14d655014fb32c",
+      "content_type": "application/octet-stream"
+    },
+    {
+      "id": "hko-calendar-2026",
+      "url": "https://data.weather.gov.hk/weatherAPI/hko_data/calendar/nongli_calendar_2026.csv",
+      "path": "data/raw/hko/nongli_calendar_2026.csv",
+      "kind": "calendar_snapshot",
+      "provider": "Hong Kong Observatory",
+      "license": "Government of the Hong Kong SAR open data terms",
+      "bytes": 14421,
+      "sha256": "8b2892b0e04faa632f09ea36ffee29e67b4427b85a18708d907d88d8be452b98",
+      "content_type": "application/octet-stream"
+    },
+    {
+      "id": "lunar-python-readme",
+      "url": "https://raw.githubusercontent.com/6tail/lunar-python/master/README.md",
+      "path": "data/raw/licenses/lunar-python-README.md",
+      "kind": "dependency_metadata",
+      "provider": "6tail/lunar-python",
+      "license": "MIT",
+      "bytes": 1749,
+      "sha256": "20104764507ed36a1287d217926925f158e1f873d5727881f5264c6203fe5462",
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "id": "lunar-python-license",
+      "url": "https://raw.githubusercontent.com/6tail/lunar-python/master/LICENSE",
+      "path": "data/raw/licenses/lunar-python-LICENSE",
+      "kind": "license",
+      "provider": "6tail/lunar-python",
+      "license": "MIT",
+      "bytes": 1061,
+      "sha256": "a9d04f47f0615c0ce48bdbe2ff58d5c174279d9f20f044ef29249632302a4ab3",
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "id": "iztro-readme",
+      "url": "https://raw.githubusercontent.com/SylarLong/iztro/master/README.md",
+      "path": "data/raw/licenses/iztro-README.md",
+      "kind": "dependency_metadata",
+      "provider": "SylarLong/iztro",
+      "license": "MIT",
+      "bytes": 16990,
+      "sha256": "e79e86718f43b3e7540d5e4ffe7d8699dcd50871c9062beb8b62962d8fcaab0e",
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "id": "iztro-license",
+      "url": "https://raw.githubusercontent.com/SylarLong/iztro/master/LICENSE",
+      "path": "data/raw/licenses/iztro-LICENSE",
+      "kind": "license",
+      "provider": "SylarLong/iztro",
+      "license": "MIT",
+      "bytes": 1073,
+      "sha256": "e6c7b6e313cbda3135b41bccc66c98be132cb8319d0d465903d17e669e748b36",
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "id": "ziwei-doushu-readme",
+      "url": "https://raw.githubusercontent.com/Renhuai123/ziwei-doushu/main/README.md",
+      "path": "data/raw/licenses/ziwei-doushu-README.md",
+      "kind": "dependency_metadata",
+      "provider": "Renhuai123/ziwei-doushu",
+      "license": "MIT",
+      "bytes": 7500,
+      "sha256": "c571146fad173f461db58244d55e4e7bedd17158320f22796d1e86f079e72fa7",
+      "content_type": "text/plain; charset=utf-8"
+    },
+    {
+      "id": "ziwei-doushu-license",
+      "url": "https://raw.githubusercontent.com/Renhuai123/ziwei-doushu/main/LICENSE",
+      "path": "data/raw/licenses/ziwei-doushu-LICENSE",
+      "kind": "license",
+      "provider": "Renhuai123/ziwei-doushu",
+      "license": "MIT",
+      "bytes": 1069,
+      "sha256": "c0214b387494be5b7a6d3e7bf62897e43dd425c2b77f42e20925029252275be4",
+      "content_type": "text/plain; charset=utf-8"
+    }
+  ]
+}

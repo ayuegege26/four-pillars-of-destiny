@@ -1,0 +1,92 @@
+[
+  {
+    "id": "zi_ping",
+    "name": "子平扶抑取向",
+    "domain": "bazi",
+    "description": "以日主、月令、十神与五行关系组织阅读顺序的常见子平取向。",
+    "focus": ["日主", "月令", "十神", "五行关系"],
+    "cautions": ["不是单一统一标准", "不能只用五行数量下结论"],
+    "default_weight": 0.35,
+    "status": "curated"
+  },
+  {
+    "id": "diao_hou",
+    "name": "调候取向",
+    "domain": "bazi",
+    "description": "侧重季节、节气和寒暖燥湿等传统调候语言。",
+    "focus": ["节气", "季节", "寒暖燥湿"],
+    "cautions": ["需先确认节气边界", "不把象征语言当作实证结论"],
+    "default_weight": 0.20,
+    "status": "curated"
+  },
+  {
+    "id": "ge_ju",
+    "name": "格局与用神取向",
+    "domain": "bazi",
+    "description": "从月令、透干、组合结构讨论传统格局和取用的阅读框架。",
+    "focus": ["月令", "透干", "组合结构", "用神讨论"],
+    "cautions": ["各家命名和判法不同", "必须说明采用的规则版本"],
+    "default_weight": 0.20,
+    "status": "curated"
+  },
+  {
+    "id": "xiang_fa",
+    "name": "象法与十神组合取向",
+    "domain": "bazi",
+    "description": "以十神、干支组合和传统象意整理观察角度。",
+    "focus": ["十神", "干支组合", "象意"],
+    "cautions": ["象意不是事实预测", "避免将单一符号直接映射到现实事件"],
+    "default_weight": 0.15,
+    "status": "curated"
+  },
+  {
+    "id": "branch_relations",
+    "name": "合冲刑害关系取向",
+    "domain": "bazi",
+    "description": "聚焦地支之间的合、冲、刑、害等关系标记。",
+    "focus": ["地支关系", "藏干", "组合条件"],
+    "cautions": ["关系成立条件与优先级存在流派差异", "不可孤立解释"],
+    "default_weight": 0.10,
+    "status": "curated"
+  },
+  {
+    "id": "feng_shui_placeholder",
+    "name": "风水资料占位层",
+    "domain": "fengshui",
+    "description": "为未来住宅朝向、坐向、环境与时间资料建立的独立流派层；当前排盘引擎尚不计算风水盘。",
+    "focus": ["坐向", "环境", "时间", "流派规则"],
+    "cautions": ["当前八字分析不得伪装为风水结论"],
+    "default_weight": 0.0,
+    "status": "planned"
+  },
+  {
+    "id": "feng_shui_form_school",
+    "name": "风水形势派资料层",
+    "domain": "fengshui",
+    "description": "单独保存与外部形势、道路、水体、遮挡和周边环境有关的资料；需要现场/地图输入。",
+    "focus": ["外部形势", "环境关系", "现场资料"],
+    "cautions": ["不能由出生八字替代环境输入", "需要明确观察范围与时间"],
+    "default_weight": 0.0,
+    "status": "planned"
+  },
+  {
+    "id": "feng_shui_bazhai",
+    "name": "风水八宅资料层",
+    "domain": "fengshui",
+    "description": "单独保存坐向、宅卦、门灶床等空间资料及八宅规则版本。",
+    "focus": ["坐向", "宅卦", "室内布局"],
+    "cautions": ["当前无住宅测量输入", "流派规则须单独标明"],
+    "default_weight": 0.0,
+    "status": "planned"
+  },
+  {
+    "id": "feng_shui_xuankong",
+    "name": "风水玄空飞星资料层",
+    "domain": "fengshui",
+    "description": "单独保存运、坐向、建造/修缮时间和飞星排布规则；需要时间与空间双重输入。",
+    "focus": ["运", "坐向", "建造时间", "飞星规则"],
+    "cautions": ["当前八字盘不生成飞星盘", "需要固定规则版本与校验样本"],
+    "default_weight": 0.0,
+    "status": "planned"
+  }
+]

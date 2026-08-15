@@ -1,0 +1,47 @@
+[
+  {
+    "id": "ctext-sanming-tonghui",
+    "title": "三命通会（电子文本索引）",
+    "provider": "Chinese Text Project",
+    "kind": "primary_text_reference",
+    "url": "https://ctext.org/library.pl?if=gb&res=5780",
+    "license": "Reference link; verify host terms before reuse",
+    "notes": "作为古籍定位与人工核对入口，不将站点全文自动入库。"
+  },
+  {
+    "id": "wikisource-di-tian-sui",
+    "title": "滴天髓（维基文库文本）",
+    "provider": "Wikisource",
+    "kind": "primary_text_reference",
+    "url": "https://zh.wikisource.org/zh-hans/%E6%BB%B4%E5%A4%A9%E9%AB%93/01",
+    "license": "Public-domain classical text; site terms apply to transcription",
+    "notes": "仅保存自主撰写的规则摘要；原文展示和批注需逐项处理授权。"
+  },
+  {
+    "id": "ctext-ziping-zhenquan",
+    "title": "子平真诠评注（电子文本索引）",
+    "provider": "Chinese Text Project",
+    "kind": "primary_text_reference",
+    "url": "https://ctext.org/wiki.pl?chapter=974137&if=gb&remap=gb",
+    "license": "Reference link; verify host terms before reuse",
+    "notes": "用于标记格局类材料的出处，不能将现代评注视为无授权公共资料。"
+  },
+  {
+    "id": "national-guji",
+    "title": "中华古籍资源库",
+    "provider": "国家古籍保护中心",
+    "kind": "archive_reference",
+    "url": "https://www.nationalguji.cn/",
+    "license": "Access and reuse subject to platform terms",
+    "notes": "用于版本、影印件和目录核验；不进行未获许可的批量抓取。"
+  },
+  {
+    "id": "knowledge-editorial-policy",
+    "title": "知识规则编辑与流派标注规范",
+    "provider": "观象项目组",
+    "kind": "product_policy",
+    "url": "",
+    "license": "Project data",
+    "notes": "每条规则保留流派、来源、证据等级、审核状态和适用边界。"
+  }
+]

@@ -1,0 +1,6 @@
+fastapi==0.141.1
+uvicorn[standard]==0.52.1
+lunar-python==1.4.8
+tzdata==2026.3
+opencc-python-reimplemented==0.1.7
+cryptography==46.0.7

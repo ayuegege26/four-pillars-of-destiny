@@ -1,0 +1,27 @@
+FROM python:3.12-slim
+ARG PIP_INDEX_URL=https://pypi.org/simple
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_INDEX_URL=${PIP_INDEX_URL} \
+    HF_HOME=/models/huggingface \
+    LOCAL_VECTOR_EMBEDDING_MODEL=BAAI/bge-small-zh-v1.5
+WORKDIR /app
+
+COPY api/requirements.txt /app/api/requirements.txt
+COPY api/requirements-embeddings.txt /app/api/requirements-embeddings.txt
+COPY wheels/torch-*.whl /opt/wheels/
+# The NAS inference sidecar is deliberately CPU-only.  Installing the default
+# Linux torch distribution can now pull a large CUDA toolchain even though the
+# service neither has nor uses a GPU. The NAS deployment stages a verified
+# CPU-only wheel in `wheels/`, avoiding an unreliable external download while
+# Docker is building. The remaining requirements reuse that installed wheel.
+RUN pip install --no-cache-dir /opt/wheels/torch-*.whl \
+    && pip install --no-cache-dir --timeout 1800 --retries 8 \
+        -r /app/api/requirements.txt -r /app/api/requirements-embeddings.txt
+COPY api /app/api
+RUN mkdir -p /models/huggingface
+
+EXPOSE 8081
+HEALTHCHECK --interval=30s --timeout=8s --start-period=180s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=5).read()"
+CMD ["uvicorn", "api.embedding_service:app", "--host", "0.0.0.0", "--port", "8081"]

@@ -1,0 +1,3 @@
+# Optional only. Install on the offline indexing worker or NAS when using
+# --embedder local; it is intentionally not part of the production API image.
+sentence-transformers>=3.0,<4

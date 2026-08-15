@@ -1,0 +1,24 @@
+[Unit]
+Description=Ensure the Guanxiang BaZi service is started at boot
+Requires=docker.service
+After=docker.service network-online.target local-fs.target
+Wants=network-online.target
+ConditionPathIsDirectory=@APP_DIR@
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=@APP_DIR@
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=GUANXIANG_APP_DIR=@APP_DIR@
+Environment=GUANXIANG_DEPLOY_ROOT=@DEPLOY_ROOT@
+Environment=GUANXIANG_DATA_DIR=@DATA_DIR@
+Environment=GUANXIANG_RUNTIME_ENV=@RUNTIME_ENV@
+Environment=GUANXIANG_PORT=8780
+# The script uses PATH to find Docker and prevents a registry/build failure at boot.
+ExecStart=/bin/bash @APP_DIR@/ops/container-watchdog.sh
+Restart=on-failure
+RestartSec=20s
+
+[Install]
+WantedBy=multi-user.target

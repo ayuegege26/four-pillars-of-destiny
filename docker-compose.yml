@@ -1,0 +1,53 @@
+services:
+  guanxiang-bazi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: guanxiang-bazi:${GUANXIANG_IMAGE_TAG:-stable}
+    # Keep names configurable so a candidate deployment can run beside the
+    # stable NAS service without replacing it before verification.
+    container_name: ${GUANXIANG_CONTAINER_NAME:-guanxiang-bazi}
+    env_file:
+      - ${GUANXIANG_RUNTIME_ENV:-./runtime.env}
+    environment:
+      GUANXIANG_DB: /app/data/observatory.db
+    ports:
+      - "${GUANXIANG_PORT:-8780}:8780"
+    volumes:
+      - ${GUANXIANG_DATA_DIR:-./runtime-data}:/app/data
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    labels:
+      com.guanxiang.service: "production"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8780/api/health', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  guanxiang-embedding:
+    build:
+      context: .
+      dockerfile: Dockerfile.embedding
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: guanxiang-bazi-embedding:${GUANXIANG_IMAGE_TAG:-stable}
+    container_name: ${GUANXIANG_EMBEDDING_CONTAINER_NAME:-guanxiang-bazi-embedding}
+    profiles: ["semantic"]
+    env_file:
+      - ${GUANXIANG_EMBEDDING_ENV:-./embedding.env}
+    volumes:
+      - ${GUANXIANG_MODEL_CACHE_DIR:-./runtime-model-cache}:/models/huggingface
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=5).read()"]
+      interval: 30s
+      timeout: 8s
+      start_period: 180s
+      retries: 3

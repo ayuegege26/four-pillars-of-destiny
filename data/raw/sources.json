@@ -1,0 +1,65 @@
+[
+  {
+    "id": "hko-calendar",
+    "title": "香港天文台公历与农历对照表",
+    "provider": "Hong Kong Observatory",
+    "kind": "official_calendar",
+    "url": "https://www.hko.gov.hk/en/gts/time/conversion.htm",
+    "license": "Government of the Hong Kong SAR open data terms",
+    "notes": "第一阶段保存 2024–2026 CSV 快照；完整 1901–2100 年覆盖由 lunar-python 负责计算并以 HKO 做回归校验。"
+  },
+  {
+    "id": "calendar-derived",
+    "title": "1901–2100 农历日期派生数据库",
+    "provider": "hungtcs/traditional-chinese-calendar-database",
+    "kind": "derived_calendar",
+    "url": "https://github.com/hungtcs/traditional-chinese-calendar-database",
+    "license": "MIT repository; underlying HKO open data terms",
+    "notes": "由维护者根据香港天文台资料转换；维护者明确提示未逐条校验，因此只作为完整覆盖和回归候选，不替代官方年度快照。"
+  },
+  {
+    "id": "lunar-python",
+    "title": "lunar-python 历法与八字计算库",
+    "provider": "6tail",
+    "kind": "dependency",
+    "url": "https://github.com/6tail/lunar-python",
+    "license": "MIT",
+    "notes": "用于确定性公历/农历、节气、四柱、五行、十神和大运计算；版本固定为 1.4.8。"
+  },
+  {
+    "id": "iztro",
+    "title": "iztro 紫微斗数 TypeScript 引擎",
+    "provider": "SylarLong",
+    "kind": "candidate_dependency",
+    "url": "https://github.com/SylarLong/iztro",
+    "license": "MIT",
+    "notes": "二期候选；接入前先固定安星、四化和流派配置。"
+  },
+  {
+    "id": "ziwei-doushu",
+    "title": "ziwei-doushu 紫微斗数开源项目",
+    "provider": "Renhuai123",
+    "kind": "research_reference",
+    "url": "https://github.com/Renhuai123/ziwei-doushu",
+    "license": "MIT",
+    "notes": "用于研究算法、格局知识库和古籍数据结构；二期引入前需要逐项核对数据授权。"
+  },
+  {
+    "id": "term-foundation",
+    "title": "一期术语基础（平台整理）",
+    "provider": "观象项目组",
+    "kind": "curated_ontology",
+    "url": "",
+    "license": "Project data",
+    "notes": "首批术语仅作为数据模型和审核工作台示例，不宣称存在统一官方解释。"
+  },
+  {
+    "id": "platform-principle",
+    "title": "平台方法原则",
+    "provider": "观象项目组",
+    "kind": "product_policy",
+    "url": "",
+    "license": "Project data",
+    "notes": "要求确定性计算与 AI 解读分离，并为解释附依据。"
+  }
+]
