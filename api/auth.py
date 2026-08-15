@@ -13,6 +13,13 @@ from fastapi import Request, Response
 SESSION_COOKIE = "guanxiang_session"
 GUEST_COOKIE = "guanxiang_guest"
 SESSION_DAYS = int(os.getenv("GUANXIANG_SESSION_DAYS", "30"))
+SESSION_SHORT_HOURS = int(os.getenv("GUANXIANG_SESSION_SHORT_HOURS", "12"))
+PRIMARY_ADMIN_EMAIL = "ayuegege26@gmail.com"
+
+
+def is_primary_admin(user) -> bool:
+    """Return whether a row belongs to the hard-coded role owner."""
+    return bool(user and str(user["email"] or "").strip().lower() == PRIMARY_ADMIN_EMAIL)
 
 
 def now_iso() -> str:
@@ -63,18 +70,24 @@ def ensure_guest_token(request: Request, response: Response) -> str:
     return token
 
 
-def issue_session(connection, response: Response, user_id: int) -> None:
+def issue_session(connection, response: Response, user_id: int, remember_device: bool = True) -> None:
     token = secrets.token_urlsafe(32)
     created_at = now_iso()
-    expires_at = (datetime.now(timezone.utc) + timedelta(days=SESSION_DAYS)).isoformat()
+    lifetime = timedelta(days=SESSION_DAYS) if remember_device else timedelta(hours=SESSION_SHORT_HOURS)
+    expires_at = (datetime.now(timezone.utc) + lifetime).isoformat()
     connection.execute(
         "INSERT INTO auth_sessions(token_hash, user_id, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?, ?)",
         (hash_token(token), user_id, created_at, expires_at, created_at),
     )
-    response.set_cookie(
-        SESSION_COOKIE, token, max_age=SESSION_DAYS * 86400, httponly=True,
-        samesite="lax", secure=_secure_cookie(), path="/",
-    )
+    cookie_options = {
+        "httponly": True,
+        "samesite": "lax",
+        "secure": _secure_cookie(),
+        "path": "/",
+    }
+    if remember_device:
+        cookie_options["max_age"] = SESSION_DAYS * 86400
+    response.set_cookie(SESSION_COOKIE, token, **cookie_options)
 
 
 def clear_session(response: Response) -> None:
@@ -86,7 +99,7 @@ def current_user(connection, request: Request):
     if not token:
         return None
     row = connection.execute(
-        """SELECT users.id, users.email, users.role, users.status,
+        """SELECT users.id, users.email, users.username, users.role, users.status,
                   users.ai_analysis_enabled, users.suspension_reason_code,
                   users.suspension_reason, users.suspended_at,
                   users.created_at, users.last_login_at

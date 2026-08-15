@@ -10,9 +10,11 @@ The Chinese project overview is in [README.md](README.md). The bilingual account
 - Deterministic Four Pillars output with solar-term boundaries, element counts, auxiliary fields, void branches, and Da Yun periods.
 - Unknown birth-time mode: keeps the stable first three pillars and exposes 12 time candidates instead of inventing a time.
 - Account history with browser-scoped guest history and account-scoped history.
+- Optional usernames: users can edit their username after registration and log in with either username or email.
+- A Remember this device option backed by persistent HttpOnly sessions.
 - Two account roles: `admin` and `user`.
 - Independent account AI permission: an administrator may disable AI analysis while leaving chart calculation available.
-- Administrator console for account listing, role/status/AI permission changes, password reset, account deletion, and AI-analysis audit records.
+- Administrator console for account listing, role/status/AI permission changes, password reset, account deletion, and AI-analysis audit records. Only the hard-coded primary administrator `ayuegege26@gmail.com` can change account roles.
 - Suspended-account notification page with the suspension reason and administrator contact.
 - Encrypted storage for user-supplied OpenAI-compatible API keys.
 
@@ -65,7 +67,7 @@ Set `GUANXIANG_ADMIN_EMAIL` to the exact email that should own the administrator
 $env:GUANXIANG_ADMIN_EMAIL = 'admin@example.com'
 ```
 
-The configured address is promoted to `admin` during database initialization. The migration only promotes the matching account; it does not silently demote existing administrators. Keep `GUANXIANG_ADMIN_EMAIL` and all passwords outside the repository.
+The hard-coded primary administrator `ayuegege26@gmail.com` is always promoted to `admin` during database initialization. `GUANXIANG_ADMIN_EMAIL` can still promote an additional bootstrap administrator, but only the primary administrator can change roles. Keep `GUANXIANG_ADMIN_EMAIL` and all passwords outside the repository.
 
 User-supplied AI provider keys are encrypted at rest. Set a stable, private `GUANXIANG_API_CONFIG_KEY` in the runtime environment before enabling per-account provider settings. Never commit `.env`, runtime databases, API keys, cookies, or browser profiles.
 
@@ -76,14 +78,14 @@ After an administrator logs in, open **Administrator Console / 管理员后台**
 The console can:
 
 - list every account's email, role, status, timestamps, chart count, and AI-analysis count;
-- switch an account between `admin` and `user`;
+- switch an account between `admin` and `user` when the signed-in administrator is the primary administrator; other administrators see the role control locked;
 - switch an account between `active` and `suspended`;
 - enable or disable that account's AI analysis independently of chart calculation;
 - set a new password for another account, invalidating its existing sessions;
 - delete an account and its chart history, AI-analysis records, provider configuration, and sessions;
 - inspect and delete individual AI-analysis audit records.
 
-Suspension requires one of these reason codes: improper use, owner request, another necessary reason, or a manually written reason. A suspended login receives `403` with `detail.code = account_suspended`; the frontend routes the user to a dedicated notification page and displays the reason plus `ayuegege26@gmail.com`.
+Suspension requires one of these reason codes: improper use, owner request, another necessary reason, or a manually written reason. A suspended login receives `403` with `detail.code = account_suspended`; the frontend routes the user to a dedicated notification page and displays only the entered text for a manually written reason, plus `ayuegege26@gmail.com`.
 
 The API contract and safety rules are documented in [docs/ACCOUNT_ADMINISTRATION.md](docs/ACCOUNT_ADMINISTRATION.md).
 
@@ -106,6 +108,7 @@ The most relevant account and administration endpoints are:
 | `POST` | `/api/auth/register` | Register and create a session |
 | `POST` | `/api/auth/login` | Log in, or return suspension details |
 | `GET` | `/api/auth/me` | Read the current account state |
+| `PATCH` | `/api/account/profile` | Edit or clear the current username |
 | `GET` | `/api/admin/users` | List all accounts; administrator only |
 | `PATCH` | `/api/admin/users/{id}` | Change role, status, AI permission, or suspension reason |
 | `POST` | `/api/admin/users/{id}/reset-password` | Set another account's password |

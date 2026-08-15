@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 from typing import Any, Iterable
 
+from .auth import PRIMARY_ADMIN_EMAIL
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DB_PATH = ROOT / "data" / "observatory.db"
@@ -130,6 +132,7 @@ CREATE TABLE IF NOT EXISTS ai_prompt_templates (
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    username TEXT,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'user',
     status TEXT NOT NULL DEFAULT 'active',
@@ -282,6 +285,7 @@ def initialize(connection: sqlite3.Connection) -> None:
         row[1] for row in connection.execute("PRAGMA table_info(users)").fetchall()
     }
     for name, definition in {
+        "username": "TEXT",
         "status": "TEXT NOT NULL DEFAULT 'active'",
         "ai_analysis_enabled": "INTEGER NOT NULL DEFAULT 1",
         "suspension_reason_code": "TEXT NOT NULL DEFAULT ''",
@@ -292,16 +296,24 @@ def initialize(connection: sqlite3.Connection) -> None:
         if name not in user_columns:
             connection.execute(f"ALTER TABLE users ADD COLUMN {name} {definition}")
     configured_admin = os.getenv("GUANXIANG_ADMIN_EMAIL", "").strip().lower()
+    connection.execute(
+        "UPDATE users SET role='admin' WHERE lower(email)=?",
+        (PRIMARY_ADMIN_EMAIL,),
+    )
     if configured_admin:
         connection.execute(
             "UPDATE users SET role='admin' WHERE lower(email)=?",
             (configured_admin,),
         )
+    connection.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_nocase "
+        "ON users(username COLLATE NOCASE) WHERE username IS NOT NULL AND username <> ''"
+    )
     connection.execute("CREATE INDEX IF NOT EXISTS idx_users_status ON users(status, created_at DESC)")
     connection.execute(
         "INSERT INTO schema_meta(key, value) VALUES (?, ?) "
         "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-        ("schema_version", "5"),
+        ("schema_version", "6"),
     )
     connection.commit()
 

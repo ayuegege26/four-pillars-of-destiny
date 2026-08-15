@@ -371,7 +371,8 @@ function LegacyChartPage({ chart, form, setForm, onGenerate, busy, historyId, an
 }
 
 function SuspendedPage({ info, onBack }: { info: SuspensionInfo; onBack: () => void }) {
-  return <main className="page-shell shell suspended-page"><section className="suspended-card"><div className="suspended-icon"><Ban size={28} /></div><SectionKicker icon={ShieldAlert}>ACCOUNT STATUS / 账户状态</SectionKicker><h1>账户已停用</h1><p className="suspended-lede">当前账户暂时不能登录使用；排盘与 AI 分析权限均已暂停。</p><div className="suspended-reason"><span>停用原因</span><strong>{info.reason_label}</strong>{info.reason && <p>{info.reason}</p>}</div><p>如需核实或申请恢复，请联系管理员：</p><a className="suspended-contact" href={`mailto:${info.contact}`}>{info.contact}</a><button className="button button--quiet" type="button" onClick={onBack}>返回登录页面</button></section></main>
+  const customReason = info.reason_code === 'custom' && info.reason.trim()
+  return <main className="page-shell shell suspended-page"><section className="suspended-card"><div className="suspended-icon"><Ban size={28} /></div><SectionKicker icon={ShieldAlert}>ACCOUNT STATUS / 账户状态</SectionKicker><h1>账户已停用</h1><p className="suspended-lede">当前账户暂时不能登录使用；排盘与 AI 分析权限均已暂停。</p><div className="suspended-reason"><span>停用原因</span>{customReason ? <p className="suspended-reason-custom">{info.reason}</p> : <><strong>{info.reason_label}</strong>{info.reason && <p>{info.reason}</p>}</>}</div><p>如需核实或申请恢复，请联系管理员：</p><a className="suspended-contact" href={`mailto:${info.contact}`}>{info.contact}</a><button className="button button--quiet" type="button" onClick={onBack}>返回登录页面</button></section></main>
 }
 
 const adminReasonOptions = [
@@ -405,15 +406,19 @@ function AdminPanel() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [canManageRoles, setCanManageRoles] = useState(false)
+  const [primaryAdminEmail, setPrimaryAdminEmail] = useState('ayuegege26@gmail.com')
 
   const load = async () => {
     setBusy(true); setError('')
     try {
       const [userPayload, analysisPayload] = await Promise.all([
-        adminRequest<{ items: AdminUser[] }>('/admin/users'),
+        adminRequest<{ items: AdminUser[]; can_manage_roles?: boolean; primary_admin_email?: string }>('/admin/users'),
         adminRequest<{ items: AdminAIAnalysis[] }>('/admin/ai-analyses?limit=200'),
       ])
       setUsers(userPayload.items)
+      setCanManageRoles(Boolean(userPayload.can_manage_roles))
+      setPrimaryAdminEmail(userPayload.primary_admin_email ?? 'ayuegege26@gmail.com')
       setAnalyses(analysisPayload.items)
       if (selectedId === null && userPayload.items[0]) setSelectedId(userPayload.items[0].id)
     } catch (cause) {
@@ -428,13 +433,21 @@ function AdminPanel() {
   }, [selectedId, users])
 
   const selectedUser = users.find((item) => item.id === selectedId) ?? null
+  const roleLocked = !canManageRoles || Boolean(selectedUser?.is_primary_admin)
   const updateDraft = (patch: Partial<AdminDraft>) => setDraft((current) => current ? { ...current, ...patch } : current)
 
   const saveUser = async () => {
     if (!selectedUser || !draft) return
     setBusy(true); setError(''); setMessage('')
     try {
-      await adminRequest(`/admin/users/${selectedUser.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: draft.role, status: draft.status, ai_analysis_enabled: draft.ai_analysis_enabled, suspension_reason_code: draft.status === 'suspended' ? draft.suspension_reason_code : null, suspension_reason: draft.status === 'suspended' ? draft.suspension_reason : null }) })
+      const body: Record<string, unknown> = {
+        status: draft.status,
+        ai_analysis_enabled: draft.ai_analysis_enabled,
+        suspension_reason_code: draft.status === 'suspended' ? draft.suspension_reason_code : null,
+        suspension_reason: draft.status === 'suspended' ? draft.suspension_reason : null,
+      }
+      if (canManageRoles && !selectedUser.is_primary_admin) body.role = draft.role
+      await adminRequest(`/admin/users/${selectedUser.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       setMessage('账户权限与状态已保存。')
       await load()
     } catch (cause) { setError(cause instanceof Error ? cause.message : '账户更新失败') } finally { setBusy(false) }
@@ -468,11 +481,11 @@ function AdminPanel() {
   }
 
   return <section className="admin-panel">
-    <div className="admin-panel-head"><div><SectionKicker icon={UserCog}>ADMIN CONSOLE / 管理员后台</SectionKicker><h2>账户与 AI 权限管理</h2><p>管理员可以查看所有账户、改密码、停用或删除账户，并单独关闭某个账户的 AI 分析权限。</p></div><button className="button button--quiet" type="button" onClick={() => void load()} disabled={busy}><RefreshCw size={15} /> 刷新数据</button></div>
+    <div className="admin-panel-head"><div><SectionKicker icon={UserCog}>ADMIN CONSOLE / 管理员后台</SectionKicker><h2>账户与 AI 权限管理</h2><p>管理员可以查看所有账户、改密码、停用或删除账户，并单独关闭某个账户的 AI 分析权限。权限等级仅由主管理员调整。</p></div><button className="button button--quiet" type="button" onClick={() => void load()} disabled={busy}><RefreshCw size={15} /> 刷新数据</button></div>
     {message && <p className="admin-status admin-status--ok" role="status"><CheckCircle2 size={15} />{message}</p>}
     {error && <p className="admin-status admin-status--error" role="alert"><AlertTriangle size={15} />{error}</p>}
-    <div className="admin-users-layout"><div className="admin-users-table"><div className="admin-table-head"><span>账户</span><span>角色</span><span>状态</span><span>AI</span><span>记录</span><span /></div>{users.map((user) => <button className={`admin-user-row ${selectedId === user.id ? 'admin-user-row--selected' : ''}`} type="button" key={user.id} onClick={() => setSelectedId(user.id)}><span><strong>{user.email}</strong><small>ID {user.id} · 注册 {user.created_at?.slice(0, 10) ?? '—'}</small></span><span>{user.role === 'admin' ? '管理员' : '普通账户'}</span><span className={user.status === 'suspended' ? 'admin-state admin-state--danger' : 'admin-state'}>{user.status === 'suspended' ? '已停用' : '正常'}</span><span>{user.ai_analysis_enabled ? '允许' : '关闭'}</span><span>{user.chart_count} / {user.ai_analysis_count}</span><span><ChevronRight size={16} /></span></button>)}{users.length === 0 && <div className="empty-state"><UserCog size={22} /><p>暂无账户数据。</p></div>}</div>
-      <div className="admin-editor"><div className="admin-editor-head"><div><span className="eyebrow">SELECTED ACCOUNT</span><h3>{selectedUser?.email ?? '选择一个账户'}</h3></div><span className="muted-tag">{selectedUser ? `ID ${selectedUser.id}` : '—'}</span></div>{selectedUser && draft ? <><div className="admin-form-grid"><label><span>账户角色</span><select value={draft.role} onChange={(event) => updateDraft({ role: event.target.value as AdminDraft['role'] })}><option value="user">普通账户</option><option value="admin">管理员</option></select></label><label><span>账户状态</span><select value={draft.status} onChange={(event) => updateDraft({ status: event.target.value as AdminDraft['status'] })}><option value="active">正常</option><option value="suspended">停用</option></select></label></div><label className="check-row admin-ai-toggle"><input type="checkbox" checked={draft.ai_analysis_enabled} onChange={(event) => updateDraft({ ai_analysis_enabled: event.target.checked })} /><span>允许该账户使用 AI 分析</span></label>{draft.status === 'suspended' && <div className="admin-suspension-fields"><label><span>停用原因</span><select value={draft.suspension_reason_code} onChange={(event) => updateDraft({ suspension_reason_code: event.target.value })}>{adminReasonOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><label><span>{draft.suspension_reason_code === 'custom' ? '手动填写原因（必填）' : '补充说明（可选）'}</span><textarea value={draft.suspension_reason} onChange={(event) => updateDraft({ suspension_reason: event.target.value })} maxLength={500} placeholder="填写停用说明，登录停用账户时会展示。" /></label></div>}<div className="admin-editor-actions"><button className="button button--primary" type="button" disabled={busy} onClick={() => void saveUser()}><CheckCircle2 size={15} /> 保存账户设置</button><button className="button button--danger" type="button" disabled={busy} onClick={() => void deleteUser()}><Trash2 size={15} /> 删除账户</button></div><div className="admin-password-reset"><div><span className="eyebrow">PASSWORD RESET</span><h4>帮助更改密码</h4></div><div><input type="password" value={draft.password} onChange={(event) => updateDraft({ password: event.target.value })} placeholder="新密码，至少 8 位" autoComplete="new-password" /><button className="button button--quiet" type="button" disabled={busy || !draft.password.trim()} onClick={() => void resetPassword()}><KeyRound size={15} /> 更改密码</button></div></div></> : <p className="card-note">从左侧选择账户后，可以编辑角色、状态、AI权限或密码。</p>}</div></div>
+    <div className="admin-users-layout"><div className="admin-users-table"><div className="admin-table-head"><span>账户</span><span>角色</span><span>状态</span><span>AI</span><span>记录</span><span /></div>{users.map((user) => <button className={`admin-user-row ${selectedId === user.id ? 'admin-user-row--selected' : ''}`} type="button" key={user.id} onClick={() => setSelectedId(user.id)}><span><strong>{user.email}</strong>{user.username && <small>用户名：{user.username}</small>}<small>ID {user.id} · 注册 {user.created_at?.slice(0, 10) ?? '—'}</small>{user.is_primary_admin && <span className="admin-protected-tag">主管理员</span>}</span><span>{user.role === 'admin' ? '管理员' : '普通账户'}</span><span className={user.status === 'suspended' ? 'admin-state admin-state--danger' : 'admin-state'}>{user.status === 'suspended' ? '已停用' : '正常'}</span><span>{user.ai_analysis_enabled ? '允许' : '关闭'}</span><span>{user.chart_count} / {user.ai_analysis_count}</span><span><ChevronRight size={16} /></span></button>)}{users.length === 0 && <div className="empty-state"><UserCog size={22} /><p>暂无账户数据。</p></div>}</div>
+      <div className="admin-editor"><div className="admin-editor-head"><div><span className="eyebrow">SELECTED ACCOUNT</span><h3>{selectedUser?.email ?? '选择一个账户'}</h3>{selectedUser?.username && <p className="admin-editor-username">用户名：{selectedUser.username}</p>}</div><span className="muted-tag">{selectedUser ? `ID ${selectedUser.id}` : '—'}</span></div>{selectedUser && draft ? <><div className="admin-form-grid"><label><span>账户角色</span><select value={draft.role} disabled={roleLocked} onChange={(event) => updateDraft({ role: event.target.value as AdminDraft['role'] })}><option value="user">普通账户</option><option value="admin">管理员</option></select><small className="admin-field-note">{selectedUser.is_primary_admin ? '主管理员账号已写死保护。' : canManageRoles ? `可由 ${primaryAdminEmail} 调整权限等级。` : '当前管理员不能调整任何账户的权限等级。'}</small></label><label><span>账户状态</span><select value={draft.status} onChange={(event) => updateDraft({ status: event.target.value as AdminDraft['status'] })}><option value="active">正常</option><option value="suspended">停用</option></select></label></div><label className="check-row admin-ai-toggle"><input type="checkbox" checked={draft.ai_analysis_enabled} onChange={(event) => updateDraft({ ai_analysis_enabled: event.target.checked })} /><span>允许该账户使用 AI 分析</span></label>{draft.status === 'suspended' && <div className="admin-suspension-fields"><label><span>停用原因</span><select value={draft.suspension_reason_code} onChange={(event) => updateDraft({ suspension_reason_code: event.target.value })}>{adminReasonOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label><label><span>{draft.suspension_reason_code === 'custom' ? '手动填写原因（必填）' : '补充说明（可选）'}</span><textarea value={draft.suspension_reason} onChange={(event) => updateDraft({ suspension_reason: event.target.value })} maxLength={500} placeholder="填写停用说明，登录停用账户时会展示。" /></label></div>}<div className="admin-editor-actions"><button className="button button--primary" type="button" disabled={busy} onClick={() => void saveUser()}><CheckCircle2 size={15} /> 保存账户设置</button><button className="button button--danger" type="button" disabled={busy} onClick={() => void deleteUser()}><Trash2 size={15} /> 删除账户</button></div><div className="admin-password-reset"><div><span className="eyebrow">PASSWORD RESET</span><h4>帮助更改密码</h4></div><div><input type="password" value={draft.password} onChange={(event) => setDraft({ ...draft, password: event.target.value })} placeholder="新密码，至少 8 位" autoComplete="new-password" /><button className="button button--quiet" type="button" disabled={busy || !draft.password.trim()} onClick={() => void resetPassword()}><KeyRound size={15} /> 更改密码</button></div></div></> : <p className="card-note">从左侧选择账户后，可以编辑角色、状态、AI权限或密码。</p>}</div></div>
     <div className="admin-analyses"><div className="section-heading section-heading--compact"><div><SectionKicker icon={Sparkles}>AI AUDIT LOG / AI 分析记录</SectionKicker><h3>所有账户的 AI 分析</h3></div><span className="muted-tag">{analyses.length} 条当前记录</span></div>{analyses.map((item) => <article className="admin-analysis-row" key={item.id}><div className="admin-analysis-meta"><strong>{item.account_email}</strong><span>#{item.id} · 排盘 {item.chart_label} · {item.model} · {item.status}</span><small>{new Date(item.created_at).toLocaleString()} {item.total_tokens ? `· ${item.total_tokens} tokens` : ''}</small></div><button className="text-button admin-delete-analysis" type="button" disabled={busy} onClick={() => void deleteAnalysis(item.id)}><Trash2 size={15} /> 删除</button><details><summary>查看分析内容</summary>{item.error && <p className="reference-error">错误：{item.error}</p>}<pre>{JSON.stringify({ question: item.request?.messages ?? null, analysis: item.analysis, raw_text: item.raw_text }, null, 2)}</pre></details></article>)}{analyses.length === 0 && <div className="empty-state"><Sparkles size={22} /><p>暂无账户 AI 分析记录。</p></div>}</div>
   </section>
 }
@@ -481,9 +494,16 @@ function AdminPage({ onBack }: { onBack: () => void }) {
   return <main className="page-shell shell"><div className="page-intro page-intro--split"><div><SectionKicker icon={UserCog}>ACCOUNT ADMINISTRATION / 账户管理</SectionKicker><h1>把账户权限，<br /><span>放在管理员手里。</span></h1><p>角色、停用状态、AI权限和分析记录分开管理；删除账户则同时删除其关联的排盘、AI记录与接口配置。</p></div><button className="button button--quiet" type="button" onClick={onBack}>返回我的账户</button></div><AdminPanel /></main>
 }
 
-function HistoryPage({ auth, items, adminItems, onRefresh, onAuth, onLogout, onAdmin }: { auth: AuthState; items: HistoryItem[]; adminItems: HistoryItem[]; onRefresh: () => void; onAuth: (mode: 'register' | 'login', email: string, password: string) => void; onLogout: () => void; onAdmin: () => void }) {
-  const [email, setEmail] = useState('')
+function HistoryPage({ auth, items, adminItems, onRefresh, onAuth, onUserUpdated, onLogout, onAdmin }: { auth: AuthState; items: HistoryItem[]; adminItems: HistoryItem[]; onRefresh: () => void; onAuth: (mode: 'register' | 'login', identifier: string, username: string, password: string, rememberDevice: boolean) => void; onUserUpdated?: (user: User) => void; onLogout: () => void; onAdmin: () => void }) {
+  const [identifier, setIdentifier] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [authMode, setAuthMode] = useState<'register' | 'login'>('login')
+  const [rememberDevice, setRememberDevice] = useState(true)
+  const [profileUsername, setProfileUsername] = useState('')
+  const [profileBusy, setProfileBusy] = useState(false)
+  const [profileMessage, setProfileMessage] = useState('')
+  const [profileError, setProfileError] = useState('')
   const [aiConfig, setAiConfig] = useState<AIConfig | null>(null)
   const [baseUrl, setBaseUrl] = useState('')
   const [model, setModel] = useState('')
@@ -507,6 +527,9 @@ function HistoryPage({ auth, items, adminItems, onRefresh, onAuth, onLogout, onA
       setClearApiKey(false)
       return () => { active = false }
     }
+    setProfileUsername(auth.user.username ?? '')
+    setProfileMessage('')
+    setProfileError('')
     void getJson<AIConfig>('/account/ai-config').then((data) => {
       if (!active) return
       setAiConfig(data)
@@ -520,7 +543,27 @@ function HistoryPage({ auth, items, adminItems, onRefresh, onAuth, onLogout, onA
     return () => { active = false }
   }, [auth.user?.id])
 
-  const submit = (mode: 'register' | 'login') => { if (email && password) onAuth(mode, email, password) }
+  const submit = () => {
+    if (identifier.trim() && password) onAuth(authMode, identifier, authMode === 'register' ? username : '', password, rememberDevice)
+  }
+
+  const saveProfile = async () => {
+    setProfileBusy(true)
+    setProfileMessage('')
+    setProfileError('')
+    try {
+      const response = await fetch(`${API_BASE}/account/profile`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: profileUsername.trim() || null }) })
+      const payload = await response.json().catch(() => ({})) as { user?: User; detail?: string }
+      if (!response.ok || !payload.user) throw new Error(payload.detail ?? '用户名保存失败')
+      setProfileUsername(payload.user.username ?? '')
+      setProfileMessage('用户名已保存。')
+      onUserUpdated?.(payload.user)
+    } catch (error) {
+      setProfileError(error instanceof Error ? error.message : '用户名保存失败')
+    } finally {
+      setProfileBusy(false)
+    }
+  }
 
   const configPayload = () => ({
     base_url: baseUrl.trim(),
@@ -577,7 +620,8 @@ function HistoryPage({ auth, items, adminItems, onRefresh, onAuth, onLogout, onA
       <div><SectionKicker icon={Clock3}>PRIVATE HISTORY / 历史记录</SectionKicker><h1>{auth.user ? '你的排盘记录，' : '本次访客记录，'}<br /><span>按身份分开保存。</span></h1><p>{auth.user ? '登录账户可查看账户下全部记录；管理员账户可查看所有记录、账户 ID 与时间戳。' : '访客记录会被服务器保留，但仅持有当前浏览器访客 Cookie 时可查询，不会向其他访客公开。'}</p></div>
       <button className="button button--quiet" onClick={onRefresh}>刷新记录 <Clock3 size={15} /></button>
     </div>
-    {!auth.user ? <section className="auth-panel"><h2>注册或登录</h2><p>注册后，新生成的排盘会归属到你的账户；既有访客记录不会自动迁移。</p><input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="邮箱" type="email" /><input value={password} onChange={(event) => setPassword(event.target.value)} placeholder="密码（至少 8 位）" type="password" /><div><button className="button button--primary" onClick={() => submit('login')}>登录</button><button className="button button--quiet" onClick={() => submit('register')}>注册</button></div></section> : <section className="history-account"><div><strong>{auth.user.email}</strong><span>账户 ID {auth.user.id} · {auth.user.role === 'admin' ? '管理员' : '注册用户'} · AI 上限 {auth.max_tokens.toLocaleString()} tokens</span></div><div className="history-account-actions">{auth.user.role === 'admin' && <button className="button button--quiet" type="button" onClick={onAdmin}><UserCog size={15} /> 管理员后台</button>}<button className="text-button" onClick={onLogout}>退出登录</button></div></section>}
+    {!auth.user ? <section className="auth-panel"><h2>注册或登录</h2><p>注册后，新生成的排盘会归属到你的账户；既有访客记录不会自动迁移。</p><div className="auth-mode-tabs" role="tablist" aria-label="账户操作"><button className={authMode === 'login' ? 'auth-mode-tab auth-mode-tab--active' : 'auth-mode-tab'} type="button" role="tab" aria-selected={authMode === 'login'} onClick={() => setAuthMode('login')}>登录</button><button className={authMode === 'register' ? 'auth-mode-tab auth-mode-tab--active' : 'auth-mode-tab'} type="button" role="tab" aria-selected={authMode === 'register'} onClick={() => setAuthMode('register')}>注册</button></div><input value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder={authMode === 'register' ? '邮箱' : '邮箱或用户名'} type={authMode === 'register' ? 'email' : 'text'} autoComplete="username" />{authMode === 'register' && <input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="用户名（可选，2-32 个字符）" type="text" autoComplete="nickname" />}<input value={password} onChange={(event) => setPassword(event.target.value)} placeholder="密码（至少 8 位）" type="password" autoComplete={authMode === 'register' ? 'new-password' : 'current-password'} /><label className="check-row auth-remember"><input type="checkbox" checked={rememberDevice} onChange={(event) => setRememberDevice(event.target.checked)} /><span>记住此设备，下次访问自动保持登录</span></label><div><button className="button button--primary" type="button" disabled={!identifier.trim() || !password} onClick={submit}>{authMode === 'login' ? '登录' : '注册'}</button></div></section> : <section className="history-account"><div><strong>{auth.user.username ? `${auth.user.username} · ${auth.user.email}` : auth.user.email}</strong><span>账户 ID {auth.user.id} · {auth.user.role === 'admin' ? '管理员' : '注册用户'} · AI 上限 {auth.max_tokens.toLocaleString()} tokens</span></div><div className="history-account-actions">{auth.user.role === 'admin' && <button className="button button--quiet" type="button" onClick={onAdmin}><UserCog size={15} /> 管理员后台</button>}<button className="text-button" onClick={onLogout}>退出登录</button></div></section>}
+    {auth.user && <section className="account-profile"><div className="account-settings-head"><div><span className="eyebrow">ACCOUNT PROFILE / 账户资料</span><h2>设置用户名</h2></div><span className="muted-tag">登录时可使用邮箱或用户名</span></div><p className="account-settings-note">用户名可以随时修改或清空；建议使用 2-32 个不含空格和 @ 的字符。</p><div className="account-profile-row"><input value={profileUsername} onChange={(event) => setProfileUsername(event.target.value)} placeholder="填写用户名（可选）" autoComplete="nickname" /><button className="button button--primary" type="button" disabled={profileBusy} onClick={() => void saveProfile()}>{profileBusy ? '正在保存…' : '保存用户名'}</button></div>{profileMessage && <p className="account-settings-status account-settings-status--ok" role="status">{profileMessage}</p>}{profileError && <p className="account-settings-status account-settings-status--error" role="alert">{profileError}</p>}</section>}
     {auth.user && <section className="account-settings">
       <div className="account-settings-head"><div><span className="eyebrow">ACCOUNT AI CONFIG</span><h2>模型接口配置</h2></div><span className={aiConfig?.source === 'account' ? 'status-pill status-pill--active' : 'status-pill status-pill--muted'}>{aiConfig?.source === 'account' ? '使用账户配置' : '使用服务器默认'}</span></div>
       <p className="account-settings-note">可以手动填写 DeepSeek 或其他 OpenAI 兼容接口。账户 API Key 只保存在服务器端加密存储，不会回显到页面，也不会写入分析请求记录。</p>
@@ -900,10 +944,13 @@ export default function App() {
     } catch (error) { setApiError(error instanceof Error ? error.message : '读取历史记录失败') }
   }
 
-  const onAuth = async (mode: 'register' | 'login', email: string, password: string) => {
+  const onAuth = async (mode: 'register' | 'login', identifier: string, username: string, password: string, rememberDevice: boolean) => {
     try {
       setApiError('')
-      const response = await fetch(`${API_BASE}/auth/${mode}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })
+      const authPayload = mode === 'register'
+        ? { email: identifier.trim(), username: username.trim() || null, password, remember_device: rememberDevice }
+        : { email: identifier.trim(), password, remember_device: rememberDevice }
+      const response = await fetch(`${API_BASE}/auth/${mode}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(authPayload) })
       const payload = await response.json()
       if (!response.ok) {
         if (payload.detail?.code === 'account_suspended') {

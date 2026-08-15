@@ -169,6 +169,7 @@ export type ChartForm = {
 export type User = {
   id: number
   email: string
+  username?: string | null
   role: 'user' | 'admin'
   status: 'active' | 'suspended'
   ai_analysis_enabled: boolean
@@ -223,6 +224,7 @@ export type HistoryItem = {
 }
 
 export type AdminUser = User & {
+  is_primary_admin?: boolean
   chart_count: number
   ai_analysis_count: number
 }

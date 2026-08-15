@@ -407,6 +407,14 @@ h1 span, h2 span { color: var(--primary); }
 .auth-panel p { color: var(--muted); font-size: 12px; line-height: 1.65; }
 .auth-panel input { min-height: 42px; padding: 0 11px; border: 1px solid var(--line); background: var(--surface-soft); color: var(--ink); font: inherit; }
 .auth-panel > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.auth-mode-tabs { display: flex; gap: 0 !important; border-bottom: 1px solid var(--line); }
+.auth-mode-tab { padding: 8px 16px; border: 0; border-bottom: 2px solid transparent; color: var(--muted); background: transparent; cursor: pointer; font: inherit; font-size: 12px; }
+.auth-mode-tab--active { border-bottom-color: var(--primary); color: var(--primary); font-weight: 700; }
+.auth-remember { margin-top: 2px; }
+.account-profile { margin: 24px 0 18px; padding: 22px 24px 24px; border: 1px solid var(--line); background: var(--surface); }
+.account-profile-row { display: flex; flex-wrap: wrap; gap: 9px; }
+.account-profile-row input { flex: 1 1 260px; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); color: var(--ink); background: var(--surface-soft); font: inherit; font-size: 12px; }
+.account-profile-row input:focus { border-color: var(--jade); outline: none; }
 .history-account { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 22px; padding: 16px; border: 1px solid var(--line); background: var(--jade-light); }
 .history-account strong, .history-account span { display: block; }
 .history-account span { margin-top: 4px; color: var(--muted); font-size: 10px; }
@@ -436,6 +444,7 @@ h1 span, h2 span { color: var(--primary); }
 .suspended-reason span { color: var(--muted); font-size: 10px; letter-spacing: .12em; }
 .suspended-reason strong { margin-top: 4px; color: var(--ink); }
 .suspended-reason p { margin: 7px 0 0; color: var(--text); font-size: 12px; line-height: 1.7; }
+.suspended-reason .suspended-reason-custom { margin-top: 5px; color: var(--ink); font-size: 15px; font-weight: 700; }
 .suspended-card > p:not(.suspended-lede) { margin-bottom: 4px; color: var(--muted); font-size: 12px; }
 .suspended-contact { display: inline-block; margin-bottom: 25px; color: var(--primary); font-weight: 700; }
 .suspended-card .button { display: flex; width: fit-content; margin: 0 auto; }
@@ -455,12 +464,15 @@ h1 span, h2 span { color: var(--primary); }
 .admin-user-row:hover, .admin-user-row--selected { background: var(--jade-light); }
 .admin-user-row strong, .admin-user-row small { display: block; }
 .admin-user-row small { margin-top: 3px; color: var(--muted); font-size: 9px; }
+.admin-protected-tag { display: inline-block; margin-top: 5px; padding: 3px 6px; color: var(--primary); border: 1px solid rgba(174, 69, 52, .28); background: rgba(174, 69, 52, .08); font-size: 9px; }
+.admin-editor-username { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
 .admin-state { color: var(--jade); }
 .admin-state--danger { color: var(--primary); font-weight: 700; }
 .admin-editor { min-height: 365px; padding: 22px; }
 .admin-editor-head { display: flex; align-items: start; justify-content: space-between; gap: 15px; margin-bottom: 19px; }
 .admin-editor-head h3 { margin: 7px 0 0; overflow-wrap: anywhere; font-size: 21px; }
 .admin-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.admin-field-note { display: block; margin-top: 5px; color: var(--muted); font-size: 9px; line-height: 1.5; font-weight: 400; }
 .admin-editor label { display: grid; gap: 6px; color: var(--text); font-size: 11px; font-weight: 700; }
 .admin-editor input, .admin-editor select, .admin-editor textarea, .admin-password-reset input { min-width: 0; padding: 9px 10px; border: 1px solid var(--line); color: var(--ink); background: var(--surface-soft); font: inherit; font-size: 12px; }
 .admin-editor textarea { min-height: 76px; resize: vertical; }

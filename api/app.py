@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
@@ -18,8 +19,9 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from . import ai, ai_config
 from .auth import (
-    GUEST_COOKIE, SESSION_COOKIE, clear_session, current_user, ensure_guest_token,
-    hash_password, hash_token, is_admin, issue_session, now_iso, verify_password,
+    GUEST_COOKIE, PRIMARY_ADMIN_EMAIL, SESSION_COOKIE, clear_session, current_user,
+    ensure_guest_token, hash_password, hash_token, is_admin, is_primary_admin,
+    issue_session, now_iso, verify_password,
 )
 from .charting import LOCATION_PROFILES, build_chart, build_unknown_time_chart
 from .db import DEFAULT_DB_PATH, connect, fetch_all, fetch_one, initialize
@@ -81,7 +83,9 @@ class ChartRequest(BaseModel):
 
 class RegisterRequest(BaseModel):
     email: str = Field(min_length=5, max_length=254)
+    username: str | None = Field(default=None, max_length=32)
     password: str = Field(min_length=8, max_length=256)
+    remember_device: bool = True
 
     @field_validator("email")
     @classmethod
@@ -91,9 +95,49 @@ class RegisterRequest(BaseModel):
             raise ValueError("请输入有效邮箱")
         return value
 
+    @field_validator("username")
+    @classmethod
+    def valid_username(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        if len(value) < 2 or len(value) > 32 or "@" in value or any(char.isspace() for char in value):
+            raise ValueError("用户名需为 2-32 个字符，不能包含空格或 @")
+        return value.casefold()
 
-class LoginRequest(RegisterRequest):
-    pass
+
+class LoginRequest(BaseModel):
+    # Kept as ``email`` for backward-compatible clients; it now accepts either
+    # an email address or a username.
+    email: str = Field(min_length=1, max_length=254)
+    password: str = Field(min_length=8, max_length=256)
+    remember_device: bool = True
+
+    @field_validator("email")
+    @classmethod
+    def valid_identifier(cls, value: str) -> str:
+        value = value.strip()
+        if not value or any(char.isspace() for char in value):
+            raise ValueError("请输入邮箱或用户名")
+        return value
+
+
+class AccountProfileRequest(BaseModel):
+    username: str | None = Field(default=None, max_length=32)
+
+    @field_validator("username")
+    @classmethod
+    def valid_username(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        if len(value) < 2 or len(value) > 32 or "@" in value or any(char.isspace() for char in value):
+            raise ValueError("用户名需为 2-32 个字符，不能包含空格或 @")
+        return value.casefold()
 
 
 class AIAnalyzeRequest(BaseModel):
@@ -441,6 +485,7 @@ def _user_payload(user) -> dict[str, Any]:
     return {
         "id": user["id"],
         "email": user["email"],
+        "username": user["username"],
         "role": user["role"],
         "status": user["status"],
         "ai_analysis_enabled": bool(user["ai_analysis_enabled"]),
@@ -455,6 +500,7 @@ def _user_payload(user) -> dict[str, Any]:
 def _admin_user_item(row) -> dict[str, Any]:
     item = _user_payload(row)
     item.update({
+        "is_primary_admin": is_primary_admin(row),
         "chart_count": int(row["chart_count"] or 0),
         "ai_analysis_count": int(row["ai_analysis_count"] or 0),
     })
@@ -824,14 +870,17 @@ def register(payload: RegisterRequest, request: Request, response: Response) -> 
     connection = _db()
     try:
         admin_email = os.getenv("GUANXIANG_ADMIN_EMAIL", "").strip().lower()
-        role = "admin" if admin_email and payload.email == admin_email else "user"
+        role = "admin" if payload.email == PRIMARY_ADMIN_EMAIL or (admin_email and payload.email == admin_email) else "user"
         try:
-            cursor = connection.execute("INSERT INTO users(email,password_hash,role,created_at) VALUES (?, ?, ?, ?)", (payload.email, hash_password(payload.password), role, now_iso()))
-        except Exception as exc:
+            cursor = connection.execute(
+                "INSERT INTO users(email,username,password_hash,role,created_at) VALUES (?, ?, ?, ?, ?)",
+                (payload.email, payload.username, hash_password(payload.password), role, now_iso()),
+            )
+        except sqlite3.IntegrityError as exc:
             if "UNIQUE" in str(exc).upper():
-                raise HTTPException(status_code=409, detail="该邮箱已注册") from exc
+                raise HTTPException(status_code=409, detail="该邮箱或用户名已注册") from exc
             raise
-        issue_session(connection, response, cursor.lastrowid)
+        issue_session(connection, response, cursor.lastrowid, payload.remember_device)
         connection.commit()
         user = fetch_one(connection, "SELECT * FROM users WHERE id=?", (cursor.lastrowid,))
         return {"user": _user_payload(user)}
@@ -843,13 +892,18 @@ def register(payload: RegisterRequest, request: Request, response: Response) -> 
 def login(payload: LoginRequest, response: Response) -> dict:
     connection = _db()
     try:
-        user = fetch_one(connection, "SELECT * FROM users WHERE email=?", (payload.email,))
+        user = fetch_one(
+            connection,
+            "SELECT * FROM users WHERE lower(email)=lower(?) "
+            "OR (username IS NOT NULL AND lower(username)=lower(?)) LIMIT 1",
+            (payload.email, payload.email),
+        )
         if not user or not verify_password(payload.password, user["password_hash"]):
             raise HTTPException(status_code=401, detail="邮箱或密码错误")
         if str(user["status"] or "active") != "active":
             raise _suspended_exception(user)
         connection.execute("UPDATE users SET last_login_at=? WHERE id=?", (now_iso(), user["id"]))
-        issue_session(connection, response, user["id"])
+        issue_session(connection, response, user["id"], payload.remember_device)
         connection.commit()
         refreshed = fetch_one(connection, "SELECT * FROM users WHERE id=?", (user["id"],))
         return {"user": _user_payload(refreshed)}
@@ -877,6 +931,24 @@ def me(request: Request) -> dict:
     try:
         user = current_user(connection, request)
         return {"user": _user_payload(user) if user else None, "tier": "registered" if user else "guest", "max_tokens": ai.tier_limit(bool(user and user["status"] == "active"))}
+    finally:
+        connection.close()
+
+
+@app.patch("/api/account/profile")
+def update_account_profile(payload: AccountProfileRequest, request: Request) -> dict[str, Any]:
+    connection = _db()
+    try:
+        user = _require_active_user(connection, request)
+        try:
+            connection.execute("UPDATE users SET username=? WHERE id=?", (payload.username, user["id"]))
+        except sqlite3.IntegrityError as exc:
+            if "UNIQUE" in str(exc).upper():
+                raise HTTPException(status_code=409, detail="该用户名已被使用") from exc
+            raise
+        connection.commit()
+        refreshed = fetch_one(connection, "SELECT * FROM users WHERE id=?", (user["id"],))
+        return {"user": _user_payload(refreshed)}
     finally:
         connection.close()
 
@@ -944,9 +1016,9 @@ def test_account_ai_config(payload: AIConfigRequest, request: Request) -> dict[s
 def admin_users(request: Request) -> dict[str, Any]:
     connection = _db()
     try:
-        _require_admin(connection, request)
+        actor = _require_admin(connection, request)
         rows = fetch_all(connection, """
-            SELECT u.id, u.email, u.role, u.status, u.ai_analysis_enabled,
+            SELECT u.id, u.email, u.username, u.role, u.status, u.ai_analysis_enabled,
                    u.suspension_reason_code, u.suspension_reason, u.suspended_at,
                    u.created_at, u.last_login_at,
                    (SELECT COUNT(*) FROM chart_history h WHERE h.user_id=u.id) AS chart_count,
@@ -954,7 +1026,11 @@ def admin_users(request: Request) -> dict[str, Any]:
             FROM users u
             ORDER BY CASE WHEN u.role='admin' THEN 0 ELSE 1 END, u.id
         """)
-        return {"items": [_admin_user_item(row) for row in rows]}
+        return {
+            "items": [_admin_user_item(row) for row in rows],
+            "can_manage_roles": is_primary_admin(actor),
+            "primary_admin_email": PRIMARY_ADMIN_EMAIL,
+        }
     finally:
         connection.close()
 
@@ -967,6 +1043,10 @@ def update_admin_user(user_id: int, payload: AdminUserPatchRequest, request: Req
         target = fetch_one(connection, "SELECT * FROM users WHERE id=?", (user_id,))
         if not target:
             raise HTTPException(status_code=404, detail="账户不存在")
+        if payload.role is not None and not is_primary_admin(actor):
+            raise HTTPException(status_code=403, detail="只有主管理员可以调整账户权限等级")
+        if payload.role is not None and is_primary_admin(target) and payload.role != "admin":
+            raise HTTPException(status_code=400, detail="主管理员账户不能降级为普通账户")
         if target["id"] == actor["id"] and (
             (payload.role is not None and payload.role != target["role"])
             or (payload.status is not None and payload.status != target["status"])
@@ -1006,7 +1086,7 @@ def update_admin_user(user_id: int, payload: AdminUserPatchRequest, request: Req
             connection.execute("DELETE FROM auth_sessions WHERE user_id=?", (user_id,))
         connection.commit()
         updated = fetch_one(connection, """
-            SELECT u.id, u.email, u.role, u.status, u.ai_analysis_enabled,
+            SELECT u.id, u.email, u.username, u.role, u.status, u.ai_analysis_enabled,
                    u.suspension_reason_code, u.suspension_reason, u.suspended_at,
                    u.created_at, u.last_login_at,
                    (SELECT COUNT(*) FROM chart_history h WHERE h.user_id=u.id) AS chart_count,

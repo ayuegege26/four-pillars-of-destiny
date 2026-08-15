@@ -110,26 +110,31 @@ Set the exact administrator email before the service starts:
 GUANXIANG_ADMIN_EMAIL=the-full-administrator-email
 ```
 
-Database initialization promotes a matching existing account to `admin`, so the current account does not need to be recreated. Registering the configured address also creates an administrator account. The setting promotes a match; it does not silently demote other administrators.
+Database initialization always promotes the hard-coded primary administrator `ayuegege26@gmail.com` to `admin`, even when `GUANXIANG_ADMIN_EMAIL` is unset. The primary administrator cannot be demoted through the web UI or API; initialization also restores the role if an old database contains an incorrect role. `GUANXIANG_ADMIN_EMAIL` remains a compatibility bootstrap setting for promoting an additional administrator, but it does not grant role-management authority.
 
 ### 3. Console capabilities
 
 After logging in, open **Administrator Console / 管理员后台** from the account page or top navigation. The console can list every account, change roles, toggle AI permission, suspend or reactivate accounts, reset another account's password, delete an account and its owned data, and inspect or delete AI-analysis records.
 
-The current administrator cannot change their own role or status or delete themselves. The API also protects the last active administrator from deletion, demotion, or suspension.
+Only the primary administrator `ayuegege26@gmail.com` may change any account's `role`, including promoting another account to `admin` or changing another administrator back to `user`. Other administrators may still manage status, AI access, password resets, deletion and audit records, but any role-change request—including a request targeting themselves—is rejected by the API. The current administrator cannot change their own role or status or delete themselves. The API also protects the last active administrator from deletion, demotion, or suspension.
 
 ### 4. Suspension reasons and notice page
 
 Suspension requires one reason code: `improper_use`, `owner_request`, `necessary`, or `custom`. The `custom` option requires administrator text, up to 500 characters.
 
-Suspension invalidates existing sessions. A later login with the correct password returns HTTP `403` with `detail.code = account_suspended`, the reason code/label/text, the timestamp, and the administrator contact `ayuegege26@gmail.com`. The frontend routes this response to a dedicated notice page and provides a `mailto:` link rather than presenting it as an ordinary password error.
+Suspension invalidates existing sessions. A later login with the correct password returns HTTP `403` with `detail.code = account_suspended`, the reason code/label/text, the timestamp, and the administrator contact `ayuegege26@gmail.com`. The frontend routes this response to a dedicated notice page and provides a `mailto:` link rather than presenting it as an ordinary password error. For `custom`, the notice page displays only the administrator-entered reason text; it does not repeat the manual-entry label.
 
-### 5. API contract
+### 5. Username login and remembered devices
+
+Registration accepts an optional 2–32 character username. An authenticated account can edit or clear it from the account page through `PATCH /api/account/profile`. The login identifier field accepts either the email address or the username. The **Remember this device** option creates a persistent HttpOnly session cookie; when it is cleared, the browser receives a session cookie with a shorter server-side lifetime.
+
+### 6. API contract
 
 The administration endpoints are:
 
 - `GET /api/admin/users`
 - `PATCH /api/admin/users/{user_id}`
+- `PATCH /api/account/profile`
 - `POST /api/admin/users/{user_id}/reset-password`
 - `DELETE /api/admin/users/{user_id}`
 - `GET /api/admin/ai-analyses?user_id=&limit=`
@@ -137,6 +142,6 @@ The administration endpoints are:
 
 Normal users receive `detail.code = ai_analysis_disabled` when their AI permission is closed; chart calculation remains available. `/api/admin/history` remains the all-history endpoint, while `/api/admin/ai-analyses` is the account-level AI audit endpoint.
 
-### 6. Data and security boundary
+### 7. Data and security boundary
 
 Account deletion explicitly removes AI records, chart history, provider configuration, and sessions. Back up the SQLite database before production deletion. User-supplied provider keys are Fernet-encrypted with `GUANXIANG_API_CONFIG_KEY`; secrets, runtime databases, cookies, and browser profiles must remain outside Git.
