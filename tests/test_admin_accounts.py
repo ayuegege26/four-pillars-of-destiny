@@ -12,12 +12,14 @@ from starlette.responses import Response
 import api.app as app_module
 from api.app import (
     AccountProfileRequest,
+    AdminPasswordResetRequest,
     AdminUserPatchRequest,
     LoginRequest,
     RegisterRequest,
     SUSPENSION_REASON_LABELS,
     admin_users,
     delete_admin_user,
+    reset_admin_user_password,
     update_admin_user,
 )
 from api.auth import PRIMARY_ADMIN_EMAIL, hash_password, hash_token, is_primary_admin, issue_session, now_iso
@@ -210,6 +212,14 @@ class AdminProtectionEndpointTests(unittest.TestCase):
         )
         self.assert_http_error(lambda: delete_admin_user(self.primary_id, other_admin_request), 400)
         self.assert_http_error(
+            lambda: reset_admin_user_password(
+                self.primary_id,
+                AdminPasswordResetRequest(password="new-password-123"),
+                other_admin_request,
+            ),
+            403,
+        )
+        self.assert_http_error(
             lambda: update_admin_user(
                 self.admin_id,
                 AdminUserPatchRequest(status="suspended", suspension_reason_code="necessary"),
@@ -244,6 +254,14 @@ class AdminProtectionEndpointTests(unittest.TestCase):
             lambda: update_admin_user(
                 self.primary_id,
                 AdminUserPatchRequest(status="suspended", suspension_reason_code="necessary"),
+                primary_request,
+            ),
+            400,
+        )
+        self.assert_http_error(
+            lambda: reset_admin_user_password(
+                self.primary_id,
+                AdminPasswordResetRequest(password="new-password-123"),
                 primary_request,
             ),
             400,

@@ -81,7 +81,7 @@ The console can:
 - switch an account between `admin` and `user` when the signed-in administrator is the primary administrator; other administrators do not see a role control;
 - switch another account between `active` and `suspended`; administrators cannot suspend themselves, and the primary administrator is always active;
 - enable or disable that account's AI analysis independently of chart calculation;
-- set a new password for another account, invalidating its existing sessions;
+- set a new password for another non-primary account, invalidating its existing sessions; other administrators cannot reset the primary administrator's password;
 - delete an account and its chart history, AI-analysis records, provider configuration, and sessions; the primary administrator cannot be deleted;
 - inspect and delete individual AI-analysis audit records.
 

@@ -1109,9 +1109,11 @@ def reset_admin_user_password(user_id: int, payload: AdminPasswordResetRequest, 
         actor = _require_admin(connection, request)
         if user_id == actor["id"]:
             raise HTTPException(status_code=400, detail="请通过登录账户自行修改当前管理员密码")
-        target = fetch_one(connection, "SELECT id FROM users WHERE id=?", (user_id,))
+        target = fetch_one(connection, "SELECT id,email FROM users WHERE id=?", (user_id,))
         if not target:
             raise HTTPException(status_code=404, detail="账户不存在")
+        if is_primary_admin(target) and not is_primary_admin(actor):
+            raise HTTPException(status_code=403, detail="其他管理员不能更改主管理员密码")
         connection.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(payload.password), user_id))
         connection.execute("DELETE FROM auth_sessions WHERE user_id=?", (user_id,))
         connection.commit()
